@@ -18,7 +18,7 @@ public static partial class DemoCitationResolver
     private static partial Regex CitationOnlySegmentPattern();
 
     [GeneratedRegex(
-        @"无法根据现有资料确定|无法从现有资料确定|资料未说明|资料没有说明|未提及.*(?:规定|要求|规则)|无法回答|资料不足",
+        @"无法根据现有资料确定|无法从现有资料确定|资料未说明|资料没有说明|未提及.*(?:规定|要求|规则)|无法回答|资料不足|均未涉及|均没有涉及|均未提及|均没有提及|未涉及与.{0,30}(?:相关|有关)|没有涉及与.{0,30}(?:相关|有关)|未提及与.{0,30}(?:相关|有关)|没有提及与.{0,30}(?:相关|有关)",
         RegexOptions.CultureInvariant)]
     private static partial Regex InsufficientEvidencePattern();
 
