@@ -73,7 +73,7 @@ public sealed class DemoCitationResolverTests
     public void RemoveInvalidCitationMarkers_RemovesDetachedCitationLines()
     {
         var result = DemoCitationResolver.RemoveInvalidCitationMarkers(
-            "无法根据现有资料确定审计周期。\\n\\n[来源 1]\\n[来源 2]",
+            "无法根据现有资料确定审计周期。\n\n[来源 1]\n[来源 2]",
             sourceCount: 2);
 
         Assert.Equal("无法根据现有资料确定审计周期。", result);
