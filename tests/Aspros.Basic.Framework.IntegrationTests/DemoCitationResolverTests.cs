@@ -76,7 +76,7 @@ public sealed class DemoCitationResolverTests
             "来源 1、来源 2 和来源 3 均未涉及与企业财务报表审计周期相关的内容 [来源 1] [来源 2] [来源 3]。",
             sourceCount: 3);
 
-        Assert.Equal("来源 1、来源 2 和来源 3 均未涉及与企业财务报表审计周期相关的内容 。", result);
+        Assert.Equal("来源 1、来源 2 和来源 3 均未涉及与企业财务报表审计周期相关的内容。", result);
     }
 
     [Fact]
