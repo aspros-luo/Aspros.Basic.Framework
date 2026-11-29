@@ -51,7 +51,8 @@ public static partial class DemoCitationResolver
             validStarts.Contains(match.Index) ? match.Value : string.Empty);
 
         sanitized = EmptyLinePattern().Replace(sanitized, string.Empty);
-        return WhitespaceBeforePunctuationPattern().Replace(sanitized, "$1");
+        sanitized = WhitespaceBeforePunctuationPattern().Replace(sanitized, "$1");
+        return sanitized.TrimEnd();
     }
 
     private static IReadOnlyList<CitationMatch> GetValidCitationMatches(
