@@ -87,7 +87,7 @@ public sealed class DemoCitationResolverTests
             "资料未说明支付失败后的状态，无法根据现有资料确定 [来源 1]。",
             sourceCount: 1);
 
-        Assert.Equal("资料未说明支付失败后的状态，无法根据现有资料确定 。", result);
+        Assert.Equal("资料未说明支付失败后的状态，无法根据现有资料确定。", result);
         Assert.Empty(DemoCitationResolver.Resolve(result, sourceCount: 1));
     }
 
