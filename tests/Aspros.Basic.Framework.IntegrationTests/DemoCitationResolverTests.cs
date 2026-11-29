@@ -60,6 +60,26 @@ public sealed class DemoCitationResolverTests
     }
 
     [Fact]
+    public void Resolve_IgnoresCitationsOnStatementsThatSaySourcesDoNotCoverTheTopic()
+    {
+        var result = DemoCitationResolver.Resolve(
+            "来源 1、来源 2 和来源 3 均未涉及与企业财务报表审计周期相关的内容 [来源 1] [来源 2] [来源 3]。",
+            sourceCount: 3);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void RemoveInvalidCitationMarkers_RemovesCitationsFromIrrelevantSourceExplanations()
+    {
+        var result = DemoCitationResolver.RemoveInvalidCitationMarkers(
+            "来源 1、来源 2 和来源 3 均未涉及与企业财务报表审计周期相关的内容 [来源 1] [来源 2] [来源 3]。",
+            sourceCount: 3);
+
+        Assert.Equal("来源 1、来源 2 和来源 3 均未涉及与企业财务报表审计周期相关的内容 。", result);
+    }
+
+    [Fact]
     public void Resolve_KeepsCitationsAttachedToSupportedStatementsInMixedAnswers()
     {
         var result = DemoCitationResolver.Resolve(
@@ -123,6 +143,13 @@ public sealed class DemoCitationResolverTests
         Assert.Contains("该事实所在的句子就必须在句末标注直接支持它的引用", DemoChatPrompt.SystemPrompt);
         Assert.Contains("必须将二者拆成不同句子", DemoChatPrompt.SystemPrompt);
         Assert.Contains("如果某个事实无法找到直接支持它的来源，就不要陈述该事实", DemoChatPrompt.SystemPrompt);
+    }
+
+    [Fact]
+    public void ChatPrompt_ForbidsListingIrrelevantSourcesAsEvidence()
+    {
+        Assert.Contains("不要逐一列举或评价检索来源是否涉及该主题", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("不要写“来源 1、来源 2 均未涉及”等带引用的解释", DemoChatPrompt.SystemPrompt);
     }
 
     [Fact]
