@@ -132,16 +132,17 @@ public sealed class DemoCitationResolverTests
     [Fact]
     public void ChatPrompt_ForbidsCitationsForAnswersThatOnlyStateInsufficientEvidence()
     {
-        Assert.Contains("如果答案只有资料不足、无法确定或无法回答的说明，不输出任何 [来源 N] 引用标记",
-            DemoChatPrompt.SystemPrompt);
         Assert.Contains("不得为了让拒答看起来有依据而引用来源", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("拒答文本由 API 生成", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("输出 {\\"type\\":\\"abstention\\"}", DemoChatPrompt.SystemPrompt);
     }
 
     [Fact]
     public void ChatPrompt_RequiresCitationForEverySupportedFactAndSeparatesUnsupportedClaims()
     {
         Assert.Contains("该事实所在的句子就必须在句末标注直接支持它的引用", DemoChatPrompt.SystemPrompt);
-        Assert.Contains("必须将二者拆成不同句子", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("必须将二者拆成不同声明", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("未说明部分使用 abstention 类型", DemoChatPrompt.SystemPrompt);
         Assert.Contains("如果某个事实无法找到直接支持它的来源，就不要陈述该事实", DemoChatPrompt.SystemPrompt);
     }
 
@@ -149,7 +150,7 @@ public sealed class DemoCitationResolverTests
     public void ChatPrompt_ForbidsListingIrrelevantSourcesAsEvidence()
     {
         Assert.Contains("不要逐一列举或评价检索来源是否涉及该主题", DemoChatPrompt.SystemPrompt);
-        Assert.Contains("不要写“来源 1、来源 2 均未涉及”等带引用的解释", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("不要写带引用的来源评价", DemoChatPrompt.SystemPrompt);
     }
 
     [Fact]
