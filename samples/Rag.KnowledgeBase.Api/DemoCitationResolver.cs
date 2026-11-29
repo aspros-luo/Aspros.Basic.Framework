@@ -25,7 +25,7 @@ public static partial class DemoCitationResolver
     [GeneratedRegex(@"(?m)^[ \t]*\r?\n", RegexOptions.CultureInvariant)]
     private static partial Regex EmptyLinePattern();
 
-    [GeneratedRegex(@"\\s+([。！？.!?])", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\s+([。！？.!?])", RegexOptions.CultureInvariant)]
     private static partial Regex WhitespaceBeforePunctuationPattern();
 
     public static IReadOnlyList<int> Resolve(string answer, int sourceCount)
