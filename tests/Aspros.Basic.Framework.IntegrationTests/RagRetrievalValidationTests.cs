@@ -34,6 +34,52 @@ public sealed class RagRetrievalValidationTests
     }
 
     [Fact]
+    public async Task ResolveActiveCandidatesAsync_DoesNotApplyFinalTopNLimit()
+    {
+        await using var connection = await OpenConnectionAsync();
+        await using var db = CreateDbContext(connection);
+        await db.Database.EnsureCreatedAsync();
+        var seeded = await SeedDocumentAsync(db);
+
+        var secondChunk = DocumentChunk.Create(
+            "tenant-a",
+            seeded.KnowledgeBaseId,
+            seeded.DocumentId,
+            (await db.Set<Document>().SingleAsync(x => x.Id == seeded.DocumentId)).CurrentVersionId!.Value,
+            1,
+            "A second independently retrievable document chunk.",
+            "sha256:chunk-2");
+        db.Add(secondChunk);
+        await db.SaveChangesAsync();
+
+        var scores = new Dictionary<(Guid ChunkId, Guid GenerationId), float>
+        {
+            [(seeded.ChunkId, seeded.GenerationId)] = 0.91f,
+            [(secondChunk.Id, seeded.GenerationId)] = 0.82f
+        };
+
+        var candidates = await DemoRetrievalService.ResolveActiveCandidatesAsync(
+            db,
+            "tenant-a",
+            seeded.KnowledgeBaseId,
+            scores,
+            TestContext.Current.CancellationToken);
+
+        var finalResults = await DemoRetrievalService.ResolveActiveMatchesAsync(
+            db,
+            "tenant-a",
+            seeded.KnowledgeBaseId,
+            scores,
+            take: 1,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, candidates.Count);
+        Assert.Equal(0.91f, candidates[0].Score);
+        var finalResult = Assert.Single(finalResults);
+        Assert.Equal(seeded.ChunkId, finalResult.ChunkId);
+    }
+
+    [Fact]
     public async Task ResolveActiveMatchesAsync_PrefersCurrentGenerationWhenOldAndNewVectorsCoexist()
     {
         await using var connection = await OpenConnectionAsync();
