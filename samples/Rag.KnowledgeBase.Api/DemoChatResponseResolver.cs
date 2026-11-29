@@ -11,6 +11,7 @@ namespace Rag.KnowledgeBase.Api;
 public static partial class DemoChatResponseResolver
 {
     private const string AbstentionText = "当前检索到的资料不足以回答这个问题。";
+    private const string PartialAbstentionText = "现有资料未说明这一点，无法确定。";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -93,7 +94,8 @@ public static partial class DemoChatResponseResolver
 
         if (hasAbstention)
         {
-            answerClaims.Add(AbstentionText);
+            // A partial answer must not claim that the entire question is unanswerable.
+            answerClaims.Add(answerClaims.Count > 0 ? PartialAbstentionText : AbstentionText);
         }
 
         if (answerClaims.Count == 0)
