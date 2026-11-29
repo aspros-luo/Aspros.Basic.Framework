@@ -22,39 +22,88 @@ public static partial class DemoCitationResolver
         RegexOptions.CultureInvariant)]
     private static partial Regex InsufficientEvidencePattern();
 
+    [GeneratedRegex(@"(?m)^[ \t]*\r?\n", RegexOptions.CultureInvariant)]
+    private static partial Regex EmptyLinePattern();
+
     public static IReadOnlyList<int> Resolve(string answer, int sourceCount)
     {
         ArgumentNullException.ThrowIfNull(answer);
+        return GetValidCitationMatches(answer, sourceCount)
+            .Select(match => match.Index)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Removes citation markers that are detached from a factual statement,
+    /// attached to an insufficient-evidence statement, duplicated, or out of range.
+    /// </summary>
+    public static string RemoveInvalidCitationMarkers(string answer, int sourceCount)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        var validStarts = GetValidCitationMatches(answer, sourceCount)
+            .Select(match => match.Start)
+            .ToHashSet();
+
+        var sanitized = CitationPattern().Replace(answer, match =>
+            validStarts.Contains(match.Index) ? match.Value : string.Empty);
+
+        return EmptyLinePattern().Replace(sanitized, string.Empty);
+    }
+
+    private static IReadOnlyList<CitationMatch> GetValidCitationMatches(
+        string answer,
+        int sourceCount)
+    {
         if (sourceCount <= 0)
         {
             return [];
         }
 
         var seen = new HashSet<int>();
-        var citations = new List<int>();
-        var segments = SentenceBoundaryPattern().Split(answer);
-        foreach (var segment in segments)
+        var citations = new List<CitationMatch>();
+        var segmentStart = 0;
+
+        foreach (Match boundary in SentenceBoundaryPattern().Matches(answer))
         {
-            var matches = CitationPattern().Matches(segment);
-            if (matches.Count == 0 ||
-                CitationOnlySegmentPattern().IsMatch(segment) ||
-                InsufficientEvidencePattern().IsMatch(segment))
+            AddSegment(answer, segmentStart, boundary.Index, sourceCount, seen, citations);
+            segmentStart = boundary.Index + boundary.Length;
+        }
+
+        AddSegment(answer, segmentStart, answer.Length, sourceCount, seen, citations);
+        return citations;
+    }
+
+    private static void AddSegment(
+        string answer,
+        int start,
+        int end,
+        int sourceCount,
+        HashSet<int> seen,
+        List<CitationMatch> citations)
+    {
+        if (end <= start)
+        {
+            return;
+        }
+
+        var segment = answer[start..end];
+        if (CitationOnlySegmentPattern().IsMatch(segment) ||
+            InsufficientEvidencePattern().IsMatch(segment))
+        {
+            return;
+        }
+
+        foreach (Match match in CitationPattern().Matches(segment))
+        {
+            if (!int.TryParse(match.Groups[1].Value, out var index) ||
+                index < 1 || index > sourceCount || !seen.Add(index))
             {
                 continue;
             }
 
-            foreach (Match match in matches)
-            {
-                if (!int.TryParse(match.Groups[1].Value, out var index) ||
-                    index < 1 || index > sourceCount || !seen.Add(index))
-                {
-                    continue;
-                }
-
-                citations.Add(index);
-            }
+            citations.Add(new CitationMatch(index, start + match.Index, match.Length));
         }
-
-        return citations;
     }
+
+    private readonly record struct CitationMatch(int Index, int Start, int Length);
 }
