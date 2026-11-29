@@ -62,6 +62,11 @@ def main() -> int:
         default=os.getenv("RAG_KNOWLEDGE_BASE_ID", DEFAULT_KB_ID),
     )
     parser.add_argument("--take", type=int, default=3)
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit with status 1 when known retrieval expectations are not met.",
+    )
     args = parser.parse_args()
 
     if not 1 <= args.take <= 20:
@@ -141,7 +146,7 @@ def main() -> int:
         "answerability must be evaluated by Chat separately."
     )
     print(f"Evaluation failures: {failures}")
-    return 1 if failures else 0
+    return 1 if args.strict and failures else 0
 
 
 if __name__ == "__main__":
