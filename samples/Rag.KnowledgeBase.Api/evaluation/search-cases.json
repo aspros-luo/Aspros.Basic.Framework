@@ -18,14 +18,14 @@
     "query": "订单服务能否直接查询商品库存？",
     "category": "direct_positive",
     "answerable": true,
-    "expectedDocumentIds": ["36f5cac2-7d8b-4a9c-8c51-de3ec8edc274"]
+    "expectedDocumentIds": ["36f5cac2-7d8b-4a9c-8c72-12f7bfda58c8"]
   },
   {
     "id": "related-but-unanswerable-payment-failure",
     "query": "支付失败后订单应该变成什么状态？",
     "category": "related_but_unanswerable",
     "answerable": false,
-    "expectedDocumentIds": ["36f5cac2-7d8b-4a9c-8c51-de3ec8edc274"]
+    "expectedDocumentIds": ["36f5cac2-7d8b-4a9c-8c72-12f7bfda58c8"]
   },
   {
     "id": "positive-active-generation",
