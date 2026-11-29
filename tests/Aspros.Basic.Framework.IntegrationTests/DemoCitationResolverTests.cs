@@ -37,6 +37,7 @@ public sealed class DemoCitationResolverTests
             sourceCount: 2);
 
         Assert.Equal([1], result);
+    }
 
     [Fact]
     public void ChatPrompt_RequiresDirectEvidenceForCitations()
@@ -59,6 +60,5 @@ public sealed class DemoCitationResolverTests
         Assert.Contains("不要把检索范围内没有找到规则扩大表述为整个系统或组织绝对不存在该规则",
             DemoChatPrompt.SystemPrompt);
         Assert.Contains("只给有证据的事实添加引用", DemoChatPrompt.SystemPrompt);
-    }
     }
 }
