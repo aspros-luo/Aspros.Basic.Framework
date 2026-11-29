@@ -37,5 +37,28 @@ public sealed class DemoCitationResolverTests
             sourceCount: 2);
 
         Assert.Equal([1], result);
+
+    [Fact]
+    public void ChatPrompt_RequiresDirectEvidenceForCitations()
+    {
+        Assert.Contains("只能引用直接支持该陈述的来源", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("主题相关、包含相似词或讨论相邻概念，不构成证据", DemoChatPrompt.SystemPrompt);
+    }
+
+    [Fact]
+    public void ChatPrompt_ForbidsCitationsForAnswersThatOnlyStateInsufficientEvidence()
+    {
+        Assert.Contains("如果答案只有资料不足、无法确定或无法回答的说明，不输出任何 [来源 N] 引用标记",
+            DemoChatPrompt.SystemPrompt);
+        Assert.Contains("不得为了让拒答看起来有依据而引用来源", DemoChatPrompt.SystemPrompt);
+    }
+
+    [Fact]
+    public void ChatPrompt_DistinguishesMissingEvidenceFromGlobalAbsence()
+    {
+        Assert.Contains("不要把检索范围内没有找到规则扩大表述为整个系统或组织绝对不存在该规则",
+            DemoChatPrompt.SystemPrompt);
+        Assert.Contains("只给有证据的事实添加引用", DemoChatPrompt.SystemPrompt);
+    }
     }
 }
