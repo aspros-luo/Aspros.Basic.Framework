@@ -51,7 +51,7 @@ public sealed class DemoChatResponseResolverTests
         var result = DemoChatResponseResolver.Resolve(output, Sources);
 
         Assert.Equal(
-            "订单创建后初始状态为 Pending。 [来源 1] 支付成功后，订单状态变为 Paid。 [来源 1] 当前检索到的资料不足以回答这个问题。",
+            "订单创建后初始状态为 Pending。 [来源 1] 支付成功后，订单状态变为 Paid。 [来源 1] 现有资料未说明这一点，无法确定。",
             result.Answer);
         Assert.Equal([1], result.CitedSourceIndexes);
     }
@@ -190,6 +190,7 @@ public sealed class DemoChatResponseResolverTests
         Assert.Contains("逐字复制的连续原文", DemoChatPrompt.SystemPrompt);
         Assert.Contains("type 为 fact", DemoChatPrompt.SystemPrompt);
         Assert.Contains("拒答文本由 API 生成", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("仍然必须列出这些直接相关的已知事实", DemoChatPrompt.SystemPrompt);
     }
 
     [Fact]
