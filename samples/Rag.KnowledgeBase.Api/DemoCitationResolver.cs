@@ -25,6 +25,9 @@ public static partial class DemoCitationResolver
     [GeneratedRegex(@"(?m)^[ \t]*\r?\n", RegexOptions.CultureInvariant)]
     private static partial Regex EmptyLinePattern();
 
+    [GeneratedRegex(@"\\s+([。！？.!?])", RegexOptions.CultureInvariant)]
+    private static partial Regex WhitespaceBeforePunctuationPattern();
+
     public static IReadOnlyList<int> Resolve(string answer, int sourceCount)
     {
         ArgumentNullException.ThrowIfNull(answer);
@@ -47,7 +50,8 @@ public static partial class DemoCitationResolver
         var sanitized = CitationPattern().Replace(answer, match =>
             validStarts.Contains(match.Index) ? match.Value : string.Empty);
 
-        return EmptyLinePattern().Replace(sanitized, string.Empty);
+        sanitized = EmptyLinePattern().Replace(sanitized, string.Empty);
+        return WhitespaceBeforePunctuationPattern().Replace(sanitized, "$1");
     }
 
     private static IReadOnlyList<CitationMatch> GetValidCitationMatches(
