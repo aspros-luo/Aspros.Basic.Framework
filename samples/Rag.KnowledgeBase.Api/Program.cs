@@ -447,18 +447,35 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
         $"检索资料：\n{context}\n\n用户问题：{request.Question}",
         cancellationToken);
 
+    var citedSourceIndexes = DemoCitationResolver.Resolve(answer, sources.Count);
     return Results.Ok(new
     {
         answer,
+        // Sources are the retrieved context supplied to the model; citations are the
+        // subset explicitly referenced by the generated answer. Marker validation does
+        // not prove semantic entailment and must not be presented as such.
         sources = sources.Select((source, index) => new
         {
-            citation = $"[{index + 1}]",
+            citation = $"[来源 {index + 1}]",
             source.DocumentId,
             source.DocumentTitle,
             source.ChunkId,
             source.SourceLocation,
             source.Score,
             source.Content
+        }),
+        citations = citedSourceIndexes.Select(index =>
+        {
+            var source = sources[index - 1];
+            return new
+            {
+                citation = $"[来源 {index}]",
+                source.DocumentId,
+                source.DocumentTitle,
+                source.ChunkId,
+                source.SourceLocation,
+                source.Content
+            };
         })
     });
 });
