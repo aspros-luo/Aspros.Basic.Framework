@@ -1,0 +1,44 @@
+[
+  {
+    "id": "negative-financial-audit-cycle",
+    "query": "RAG 是否规定了企业财务报表审计周期？",
+    "category": "fully_negative",
+    "answerable": false,
+    "expectedDocumentIds": []
+  },
+  {
+    "id": "negative-financial-revenue-storage",
+    "query": "知识库中的财务收入指标存储在哪个数据库？",
+    "category": "fully_negative",
+    "answerable": false,
+    "expectedDocumentIds": []
+  },
+  {
+    "id": "positive-product-stock-boundary",
+    "query": "订单服务能否直接查询商品库存？",
+    "category": "direct_positive",
+    "answerable": true,
+    "expectedDocumentIds": ["36f5cac2-7d8b-4a9c-8c51-12f7bfda58c8"]
+  },
+  {
+    "id": "related-but-unanswerable-payment-failure",
+    "query": "支付失败后订单应该变成什么状态？",
+    "category": "related_but_unanswerable",
+    "answerable": false,
+    "expectedDocumentIds": ["36f5cac2-7d8b-4a9c-8c51-12f7bfda58c8"]
+  },
+  {
+    "id": "positive-active-generation",
+    "query": "索引重建期间旧版本还能否作为有效检索结果？",
+    "category": "direct_positive",
+    "answerable": true,
+    "expectedDocumentIds": ["6872c768-c59d-41f7-a9bc-4d8f24bb3db8"]
+  },
+  {
+    "id": "positive-worker-concurrency",
+    "query": "Worker 同时最多可以处理多少个索引任务？",
+    "category": "direct_positive",
+    "answerable": true,
+    "expectedDocumentIds": ["332702c6-ee06-4ef3-b58a-40d85f00c799"]
+  }
+]
