@@ -17,10 +17,40 @@ public sealed class DemoRetrievalService(
     DemoAiClient aiClient,
     DemoVectorStore vectorStore)
 {
+    private const int CandidateMultiplier = 4;
+    private const int MaximumCandidateTake = 50;
+
+    /// <summary>
+    /// Returns the final vector-search results. Candidate retrieval deliberately happens
+    /// first with a wider pool so a reranker can later operate before final truncation.
+    /// </summary>
     public async Task<IReadOnlyList<DemoRetrievedChunk>> SearchAsync(
         Guid knowledgeBaseId,
         string query,
         int take,
+        CancellationToken cancellationToken)
+    {
+        var finalTake = Math.Clamp(take, 1, 20);
+        var candidateTake = Math.Clamp(
+            finalTake * CandidateMultiplier,
+            10,
+            MaximumCandidateTake);
+
+        var candidates = await SearchCandidatesAsync(
+            knowledgeBaseId, query, candidateTake, cancellationToken);
+
+        return candidates.Take(finalTake).ToArray();
+    }
+
+    /// <summary>
+    /// Retrieves and validates a wider candidate pool without applying the final result
+    /// limit. Reranking must run on this result, never on SearchAsync's truncated output.
+    /// SQL remains the source of truth for tenant, document version, and active generation.
+    /// </summary>
+    public async Task<IReadOnlyList<DemoRetrievedChunk>> SearchCandidatesAsync(
+        Guid knowledgeBaseId,
+        string query,
+        int candidateTake,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
@@ -36,14 +66,14 @@ public sealed class DemoRetrievalService(
             return [];
         }
 
+        var boundedCandidateTake = Math.Clamp(candidateTake, 1, MaximumCandidateTake);
         var queryVectors = await aiClient.GenerateEmbeddingsAsync([query], cancellationToken);
-        var boundedTake = Math.Clamp(take, 1, 20);
         var vectorMatches = await vectorStore.SearchAsync(
             tenantId,
             knowledgeBaseId,
             aiClient.EmbeddingModelKey,
             queryVectors[0],
-            Math.Clamp(boundedTake * 4, 10, 50),
+            boundedCandidateTake,
             cancellationToken);
         if (vectorMatches.Count == 0)
         {
@@ -58,12 +88,11 @@ public sealed class DemoRetrievalService(
             .GroupBy(x => (x.ChunkId, x.IndexGenerationId))
             .ToDictionary(group => group.Key, group => group.Max(x => x.Score));
 
-        return await ResolveActiveMatchesAsync(
+        return await ResolveActiveCandidatesAsync(
             dbContext,
             tenantId,
             knowledgeBaseId,
             scores,
-            boundedTake,
             cancellationToken);
     }
 
@@ -72,13 +101,13 @@ public sealed class DemoRetrievalService(
     /// A candidate is valid only when its knowledge base is available, its document and
     /// chunk still point to the same current version, and the document's selected generation
     /// is an Active generation belonging to that exact tenant/knowledge base/document/version.
+    /// No final Top-N truncation is performed here.
     /// </summary>
-    public static async Task<IReadOnlyList<DemoRetrievedChunk>> ResolveActiveMatchesAsync(
+    public static async Task<IReadOnlyList<DemoRetrievedChunk>> ResolveActiveCandidatesAsync(
         DemoRagDbContext dbContext,
         string tenantId,
         Guid knowledgeBaseId,
         IReadOnlyDictionary<(Guid ChunkId, Guid GenerationId), float> scores,
-        int take,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
@@ -139,7 +168,24 @@ public sealed class DemoRetrievalService(
                     scores[(row.Id, activeGenerationId)]);
             })
             .OrderByDescending(x => x.Score)
-            .Take(Math.Clamp(take, 1, 20))
             .ToArray();
+    }
+
+    /// <summary>
+    /// Backward-compatible final Top-N resolver for existing callers and tests.
+    /// Candidate resolution itself remains untruncated in ResolveActiveCandidatesAsync.
+    /// </summary>
+    public static async Task<IReadOnlyList<DemoRetrievedChunk>> ResolveActiveMatchesAsync(
+        DemoRagDbContext dbContext,
+        string tenantId,
+        Guid knowledgeBaseId,
+        IReadOnlyDictionary<(Guid ChunkId, Guid GenerationId), float> scores,
+        int take,
+        CancellationToken cancellationToken = default)
+    {
+        var candidates = await ResolveActiveCandidatesAsync(
+            dbContext, tenantId, knowledgeBaseId, scores, cancellationToken);
+
+        return candidates.Take(Math.Clamp(take, 1, 20)).ToArray();
     }
 }
