@@ -443,11 +443,11 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
 
     var context = string.Join("\n\n", sources.Select((source, index) =>
         $"[来源 {index + 1}] 文档：{source.DocumentTitle}；位置：{source.SourceLocation ?? "未知"}\n{source.Content}"));
-    var answer = await aiClient.CompleteAsync(
+    var generatedAnswer = await aiClient.CompleteAsync(
         DemoChatPrompt.SystemPrompt,
         $"检索资料：\n{context}\n\n用户问题：{request.Question}",
         cancellationToken);
-
+    var answer = DemoCitationResolver.RemoveInvalidCitationMarkers(generatedAnswer, sources.Count);
     var citedSourceIndexes = DemoCitationResolver.Resolve(answer, sources.Count);
     return Results.Ok(new
     {
