@@ -414,6 +414,7 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
     DemoRagDbContext db,
     DemoRetrievalService retrieval,
     DemoAiClient aiClient,
+    ILogger<Program> logger,
     CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(request.Question))
@@ -447,7 +448,35 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
         DemoChatPrompt.SystemPrompt,
         $"检索资料：\n{context}\n\n用户问题：{request.Question}",
         cancellationToken);
-    var resolved = DemoChatResponseResolver.Resolve(generatedAnswer, sources);
+    var resolution = DemoChatResponseResolver.ResolveWithDiagnostics(generatedAnswer, sources);
+    var diagnostics = resolution.Diagnostics;
+    if (!diagnostics.JsonParsed ||
+        diagnostics.RejectedMissingTextCount > 0 ||
+        diagnostics.RejectedMissingEvidenceCount > 0 ||
+        diagnostics.RejectedInvalidEvidenceCount > 0)
+    {
+        logger.LogWarning(
+            "RAG chat claims: JsonParsed={JsonParsed}, ClaimCount={ClaimCount}, FactClaims={FactClaims}, Abstentions={Abstentions}, AcceptedFacts={AcceptedFacts}, RejectedMissingText={RejectedMissingText}, RejectedMissingEvidence={RejectedMissingEvidence}, RejectedInvalidEvidence={RejectedInvalidEvidence}",
+            diagnostics.JsonParsed,
+            diagnostics.ClaimCount,
+            diagnostics.FactClaimCount,
+            diagnostics.AbstentionClaimCount,
+            diagnostics.AcceptedFactClaimCount,
+            diagnostics.RejectedMissingTextCount,
+            diagnostics.RejectedMissingEvidenceCount,
+            diagnostics.RejectedInvalidEvidenceCount);
+    }
+    else
+    {
+        logger.LogInformation(
+            "RAG chat claims resolved: ClaimCount={ClaimCount}, FactClaims={FactClaims}, Abstentions={Abstentions}, AcceptedFacts={AcceptedFacts}",
+            diagnostics.ClaimCount,
+            diagnostics.FactClaimCount,
+            diagnostics.AbstentionClaimCount,
+            diagnostics.AcceptedFactClaimCount);
+    }
+
+    var resolved = resolution.Response;
     return Results.Ok(new
     {
         resolved.Answer,
