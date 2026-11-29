@@ -98,7 +98,7 @@ public static partial class DemoChatResponseResolver
         }
 
         return new DemoResolvedChatResponse(
-            string.Join("", answerClaims),
+            string.Join(" ", answerClaims),
             citedIndexes.Order().ToArray());
     }
 
@@ -149,17 +149,20 @@ public static partial class DemoChatResponseResolver
 
     private sealed class ChatModelResponse
     {
+        public ChatModelResponse() { }
         public List<ChatModelClaim>? Claims { get; init; }
     }
 
     private sealed class ChatModelClaim
     {
+        public ChatModelClaim() { }
         public string? Text { get; init; }
         public List<ChatModelEvidence>? Evidence { get; init; }
     }
 
     private sealed class ChatModelEvidence
     {
+        public ChatModelEvidence() { }
         public int SourceIndex { get; init; }
         public string? Quote { get; init; }
     }
