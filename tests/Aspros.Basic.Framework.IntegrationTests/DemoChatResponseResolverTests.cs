@@ -148,6 +148,14 @@ public sealed class DemoChatResponseResolverTests
     }
 
     [Fact]
+    public void ChatPrompt_RequiresQuotedEvidenceAndJsonClaims()
+    {
+        Assert.Contains("最终只能输出一个 JSON 对象", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("逐字复制的连续原文", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("每个事实句都必须提供至少一条直接支持它的 evidence", DemoChatPrompt.SystemPrompt);
+    }
+
+    [Fact]
     public void Resolve_AcceptsJsonInsideMarkdownCodeFence()
     {
         const string output = """
