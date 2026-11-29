@@ -70,6 +70,39 @@ public sealed class DemoCitationResolverTests
     }
 
     [Fact]
+    public void RemoveInvalidCitationMarkers_RemovesDetachedCitationLines()
+    {
+        var result = DemoCitationResolver.RemoveInvalidCitationMarkers(
+            "无法根据现有资料确定审计周期。\\n\\n[来源 1]\\n[来源 2]",
+            sourceCount: 2);
+
+        Assert.Equal("无法根据现有资料确定审计周期。", result);
+        Assert.Empty(DemoCitationResolver.Resolve(result, sourceCount: 2));
+    }
+
+    [Fact]
+    public void RemoveInvalidCitationMarkers_RemovesCitationFromInsufficientEvidenceSentence()
+    {
+        var result = DemoCitationResolver.RemoveInvalidCitationMarkers(
+            "资料未说明支付失败后的状态，无法根据现有资料确定 [来源 1]。",
+            sourceCount: 1);
+
+        Assert.Equal("资料未说明支付失败后的状态，无法根据现有资料确定 。", result);
+        Assert.Empty(DemoCitationResolver.Resolve(result, sourceCount: 1));
+    }
+
+    [Fact]
+    public void RemoveInvalidCitationMarkers_PreservesCitationForSupportedFact()
+    {
+        var result = DemoCitationResolver.RemoveInvalidCitationMarkers(
+            "订单创建后初始状态为 Pending [来源 1]。支付失败后的状态无法确定。",
+            sourceCount: 1);
+
+        Assert.Equal("订单创建后初始状态为 Pending [来源 1]。支付失败后的状态无法确定。", result);
+        Assert.Equal([1], DemoCitationResolver.Resolve(result, sourceCount: 1));
+    }
+
+    [Fact]
     public void ChatPrompt_RequiresDirectEvidenceForCitations()
     {
         Assert.Contains("只能引用直接支持该陈述的来源", DemoChatPrompt.SystemPrompt);
