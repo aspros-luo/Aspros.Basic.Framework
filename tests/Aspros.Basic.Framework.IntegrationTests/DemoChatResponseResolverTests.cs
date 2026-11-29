@@ -184,6 +184,54 @@ public sealed class DemoChatResponseResolverTests
     }
 
     [Fact]
+    public void ResolveWithDiagnostics_DistinguishesModelAbstentionFromRejectedFacts()
+    {
+        const string output = """
+            {
+              "claims": [
+                { "type": "abstention" }
+              ]
+            }
+            """;
+
+        var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
+
+        Assert.Equal(DemoResolvedChatResponse.Unanswerable, result.Response);
+        Assert.True(result.Diagnostics.JsonParsed);
+        Assert.Equal(1, result.Diagnostics.ClaimCount);
+        Assert.Equal(0, result.Diagnostics.FactClaimCount);
+        Assert.Equal(1, result.Diagnostics.AbstentionClaimCount);
+        Assert.Equal(0, result.Diagnostics.AcceptedFactClaimCount);
+        Assert.Equal(0, result.Diagnostics.RejectedInvalidEvidenceCount);
+    }
+
+    [Fact]
+    public void ResolveWithDiagnostics_ReportsFactRejectedForInvalidEvidence()
+    {
+        const string output = """
+            {
+              "claims": [
+                {
+                  "type": "fact",
+                  "text": "订单创建后初始状态为 Failed。",
+                  "evidence": [
+                    { "sourceIndex": 1, "quote": "订单创建后初始状态为 Failed。" }
+                  ]
+                },
+                { "type": "abstention" }
+              ]
+            }
+            """;
+
+        var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
+
+        Assert.Equal(1, result.Diagnostics.FactClaimCount);
+        Assert.Equal(1, result.Diagnostics.AbstentionClaimCount);
+        Assert.Equal(0, result.Diagnostics.AcceptedFactClaimCount);
+        Assert.Equal(1, result.Diagnostics.RejectedInvalidEvidenceCount);
+    }
+
+    [Fact]
     public void ChatPrompt_RequiresTypedClaimsAndApiOwnedAbstention()
     {
         Assert.Contains("最终只能输出一个 JSON 对象", DemoChatPrompt.SystemPrompt);
