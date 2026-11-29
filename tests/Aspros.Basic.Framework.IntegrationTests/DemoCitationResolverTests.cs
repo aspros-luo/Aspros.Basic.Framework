@@ -134,7 +134,7 @@ public sealed class DemoCitationResolverTests
     {
         Assert.Contains("不得为了让拒答看起来有依据而引用来源", DemoChatPrompt.SystemPrompt);
         Assert.Contains("拒答文本由 API 生成", DemoChatPrompt.SystemPrompt);
-        Assert.Contains("输出 {\\"type\\":\\"abstention\\"}", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("""输出 {"type":"abstention"}""", DemoChatPrompt.SystemPrompt);
     }
 
     [Fact]
@@ -160,6 +160,6 @@ public sealed class DemoCitationResolverTests
             DemoChatPrompt.SystemPrompt);
         Assert.Contains("该事实所在的句子就必须在句末标注直接支持它的引用",
             DemoChatPrompt.SystemPrompt);
-        Assert.Contains("必须将二者拆成不同句子", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("必须将二者拆成不同声明", DemoChatPrompt.SystemPrompt);
     }
 }
