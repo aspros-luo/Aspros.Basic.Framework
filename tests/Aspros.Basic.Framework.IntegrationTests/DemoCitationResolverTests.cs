@@ -43,7 +43,7 @@ public sealed class DemoCitationResolverTests
     public void Resolve_IgnoresDetachedCitationOnlyLines()
     {
         var result = DemoCitationResolver.Resolve(
-            "无法根据现有资料确定审计周期。\\n\\n[来源 1]\\n[来源 2]",
+            "无法根据现有资料确定审计周期。\n\n[来源 1]\n[来源 2]",
             sourceCount: 2);
 
         Assert.Empty(result);
