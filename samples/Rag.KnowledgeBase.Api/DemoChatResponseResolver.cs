@@ -10,6 +10,8 @@ namespace Rag.KnowledgeBase.Api;
 /// </summary>
 public static partial class DemoChatResponseResolver
 {
+    private const string AbstentionText = "当前检索到的资料不足以回答这个问题。";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -20,11 +22,6 @@ public static partial class DemoChatResponseResolver
 
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
     private static partial Regex WhitespacePattern();
-
-    [GeneratedRegex(
-        @"无法根据现有资料确定|无法从现有资料确定|资料未说明|资料没有说明|无法回答|资料不足|当前检索到的资料未说明",
-        RegexOptions.CultureInvariant)]
-    private static partial Regex InsufficientEvidencePattern();
 
     public static DemoResolvedChatResponse Resolve(
         string modelOutput,
@@ -51,45 +48,52 @@ public static partial class DemoChatResponseResolver
 
         var answerClaims = new List<string>();
         var citedIndexes = new HashSet<int>();
+        var hasAbstention = false;
 
         foreach (var claim in response.Claims)
         {
-            var text = NormalizeClaimText(claim.Text);
-            if (text.Length == 0)
+            switch (claim.Type?.Trim().ToLowerInvariant())
             {
-                continue;
+                case "abstention":
+                    // Never trust model-authored abstention text: it could contain
+                    // unsupported facts alongside a refusal phrase.
+                    hasAbstention = true;
+                    break;
+
+                case "fact":
+                    var text = NormalizeClaimText(claim.Text);
+                    if (text.Length == 0 || claim.Evidence is not { Count: > 0 })
+                    {
+                        continue;
+                    }
+
+                    var validIndexes = claim.Evidence
+                        .Where(item => IsValidEvidence(item, sources))
+                        .Select(item => item.SourceIndex)
+                        .Distinct()
+                        .Order()
+                        .ToArray();
+
+                    // A factual claim is accepted only when at least one quoted
+                    // fragment exists in the exact source it references.
+                    if (validIndexes.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    answerClaims.Add(
+                        $"{text} {string.Join(" ", validIndexes.Select(index => $"[来源 {index}]"))}");
+                    foreach (var index in validIndexes)
+                    {
+                        citedIndexes.Add(index);
+                    }
+                    break;
             }
+        }
 
-            var evidence = claim.Evidence ?? [];
-            if (evidence.Count == 0)
-            {
-                // Uncited model text is accepted only when it explicitly abstains.
-                if (InsufficientEvidencePattern().IsMatch(text))
-                {
-                    answerClaims.Add(text);
-                }
-
-                continue;
-            }
-
-            var validIndexes = evidence
-                .Where(item => IsValidEvidence(item, sources))
-                .Select(item => item.SourceIndex)
-                .Distinct()
-                .Order()
-                .ToArray();
-
-            // Do not return a factual claim when all of its supplied evidence is invalid.
-            if (validIndexes.Length == 0)
-            {
-                continue;
-            }
-
-            answerClaims.Add($"{text} {string.Join(" ", validIndexes.Select(index => $"[来源 {index}]"))}");
-            foreach (var index in validIndexes)
-            {
-                citedIndexes.Add(index);
-            }
+        if (hasAbstention)
+        {
+            answerClaims.Add(AbstentionText);
         }
 
         if (answerClaims.Count == 0)
@@ -156,6 +160,7 @@ public static partial class DemoChatResponseResolver
     internal sealed class ChatModelClaim
     {
         public ChatModelClaim() { }
+        public string? Type { get; init; }
         public string? Text { get; init; }
         public List<ChatModelEvidence>? Evidence { get; init; }
     }
