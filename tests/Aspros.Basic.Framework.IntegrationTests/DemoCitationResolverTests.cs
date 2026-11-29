@@ -130,6 +130,8 @@ public sealed class DemoCitationResolverTests
     {
         Assert.Contains("不要把检索范围内没有找到规则扩大表述为整个系统或组织绝对不存在该规则",
             DemoChatPrompt.SystemPrompt);
-        Assert.Contains("只给有证据的事实添加引用", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("该事实所在的句子就必须在句末标注直接支持它的引用",
+            DemoChatPrompt.SystemPrompt);
+        Assert.Contains("必须将二者拆成不同句子", DemoChatPrompt.SystemPrompt);
     }
 }
