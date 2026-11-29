@@ -147,20 +147,20 @@ public static partial class DemoChatResponseResolver
             : trimmed;
     }
 
-    private sealed class ChatModelResponse
+    internal sealed class ChatModelResponse
     {
         public ChatModelResponse() { }
         public List<ChatModelClaim>? Claims { get; init; }
     }
 
-    private sealed class ChatModelClaim
+    internal sealed class ChatModelClaim
     {
         public ChatModelClaim() { }
         public string? Text { get; init; }
         public List<ChatModelEvidence>? Evidence { get; init; }
     }
 
-    private sealed class ChatModelEvidence
+    internal sealed class ChatModelEvidence
     {
         public ChatModelEvidence() { }
         public int SourceIndex { get; init; }
