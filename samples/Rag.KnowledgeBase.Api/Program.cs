@@ -447,14 +447,13 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
         DemoChatPrompt.SystemPrompt,
         $"检索资料：\n{context}\n\n用户问题：{request.Question}",
         cancellationToken);
-    var answer = DemoCitationResolver.RemoveInvalidCitationMarkers(generatedAnswer, sources.Count);
-    var citedSourceIndexes = DemoCitationResolver.Resolve(answer, sources.Count);
+    var resolved = DemoChatResponseResolver.Resolve(generatedAnswer, sources);
     return Results.Ok(new
     {
-        answer,
-        // Sources are the retrieved context supplied to the model; citations are the
-        // subset explicitly referenced by the generated answer. Marker validation does
-        // not prove semantic entailment and must not be presented as such.
+        resolved.Answer,
+        // Sources are the retrieved context supplied to the model. Citations are
+        // generated only after each quoted evidence fragment is found in its referenced
+        // source. This establishes traceability, not semantic entailment.
         sources = sources.Select((source, index) => new
         {
             citation = $"[来源 {index + 1}]",
@@ -465,7 +464,7 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
             source.Score,
             source.Content
         }),
-        citations = citedSourceIndexes.Select(index =>
+        citations = resolved.CitedSourceIndexes.Select(index =>
         {
             var source = sources[index - 1];
             return new
