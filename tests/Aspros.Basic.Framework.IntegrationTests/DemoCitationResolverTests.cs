@@ -40,6 +40,36 @@ public sealed class DemoCitationResolverTests
     }
 
     [Fact]
+    public void Resolve_IgnoresDetachedCitationOnlyLines()
+    {
+        var result = DemoCitationResolver.Resolve(
+            "无法根据现有资料确定审计周期。\\n\\n[来源 1]\\n[来源 2]",
+            sourceCount: 2);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void Resolve_IgnoresCitationsAttachedToInsufficientEvidenceStatements()
+    {
+        var result = DemoCitationResolver.Resolve(
+            "资料未说明支付失败后的状态，无法根据现有资料确定 [来源 1]。",
+            sourceCount: 1);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void Resolve_KeepsCitationsAttachedToSupportedStatementsInMixedAnswers()
+    {
+        var result = DemoCitationResolver.Resolve(
+            "订单创建后初始状态为 Pending [来源 1]。支付失败后的状态无法确定。",
+            sourceCount: 1);
+
+        Assert.Equal([1], result);
+    }
+
+    [Fact]
     public void ChatPrompt_RequiresDirectEvidenceForCitations()
     {
         Assert.Contains("只能引用直接支持该陈述的来源", DemoChatPrompt.SystemPrompt);
