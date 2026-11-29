@@ -26,6 +26,15 @@ public static partial class DemoChatResponseResolver
 
     public static DemoResolvedChatResponse Resolve(
         string modelOutput,
+        IReadOnlyList<DemoRetrievedChunk> sources) =>
+        ResolveWithDiagnostics(modelOutput, sources).Response;
+
+    /// <summary>
+    /// Resolves model claims and returns aggregate diagnostics without retaining or
+    /// logging model-authored text, evidence quotes, or retrieved document content.
+    /// </summary>
+    public static DemoChatResolutionResult ResolveWithDiagnostics(
+        string modelOutput,
         IReadOnlyList<DemoRetrievedChunk> sources)
     {
         ArgumentNullException.ThrowIfNull(modelOutput);
@@ -39,32 +48,49 @@ public static partial class DemoChatResponseResolver
         }
         catch (JsonException)
         {
-            return DemoResolvedChatResponse.Unanswerable;
+            return new(
+                DemoResolvedChatResponse.Unanswerable,
+                new(false, 0, 0, 0, 0, 0, 0, 0));
         }
 
         if (response?.Claims is null || response.Claims.Count == 0)
         {
-            return DemoResolvedChatResponse.Unanswerable;
+            return new(
+                DemoResolvedChatResponse.Unanswerable,
+                new(true, response?.Claims?.Count ?? 0, 0, 0, 0, 0, 0, 0));
         }
 
         var answerClaims = new List<string>();
         var citedIndexes = new HashSet<int>();
         var hasAbstention = false;
+        var factClaims = 0;
+        var abstentionClaims = 0;
+        var acceptedFactClaims = 0;
+        var rejectedMissingText = 0;
+        var rejectedMissingEvidence = 0;
+        var rejectedInvalidEvidence = 0;
 
         foreach (var claim in response.Claims)
         {
             switch (claim.Type?.Trim().ToLowerInvariant())
             {
                 case "abstention":
-                    // Never trust model-authored abstention text: it could contain
-                    // unsupported facts alongside a refusal phrase.
                     hasAbstention = true;
+                    abstentionClaims++;
                     break;
 
                 case "fact":
+                    factClaims++;
                     var text = NormalizeClaimText(claim.Text);
-                    if (text.Length == 0 || claim.Evidence is not { Count: > 0 })
+                    if (text.Length == 0)
                     {
+                        rejectedMissingText++;
+                        continue;
+                    }
+
+                    if (claim.Evidence is not { Count: > 0 })
+                    {
+                        rejectedMissingEvidence++;
                         continue;
                     }
 
@@ -75,15 +101,15 @@ public static partial class DemoChatResponseResolver
                         .Order()
                         .ToArray();
 
-                    // A factual claim is accepted only when at least one quoted
-                    // fragment exists in the exact source it references.
                     if (validIndexes.Length == 0)
                     {
+                        rejectedInvalidEvidence++;
                         continue;
                     }
 
                     answerClaims.Add(
                         $"{text} {string.Join(" ", validIndexes.Select(index => $"[来源 {index}]"))}");
+                    acceptedFactClaims++;
                     foreach (var index in validIndexes)
                     {
                         citedIndexes.Add(index);
@@ -94,18 +120,26 @@ public static partial class DemoChatResponseResolver
 
         if (hasAbstention)
         {
-            // A partial answer must not claim that the entire question is unanswerable.
             answerClaims.Add(answerClaims.Count > 0 ? PartialAbstentionText : AbstentionText);
         }
 
-        if (answerClaims.Count == 0)
-        {
-            return DemoResolvedChatResponse.Unanswerable;
-        }
+        var resolved = answerClaims.Count == 0
+            ? DemoResolvedChatResponse.Unanswerable
+            : new DemoResolvedChatResponse(
+                string.Join(" ", answerClaims),
+                citedIndexes.Order().ToArray());
 
-        return new DemoResolvedChatResponse(
-            string.Join(" ", answerClaims),
-            citedIndexes.Order().ToArray());
+        return new(
+            resolved,
+            new(
+                true,
+                response.Claims.Count,
+                factClaims,
+                abstentionClaims,
+                acceptedFactClaims,
+                rejectedMissingText,
+                rejectedMissingEvidence,
+                rejectedInvalidEvidence));
     }
 
     private static bool IsValidEvidence(
@@ -182,3 +216,17 @@ public sealed record DemoResolvedChatResponse(
     public static DemoResolvedChatResponse Unanswerable { get; } =
         new("当前检索到的资料不足以回答这个问题。", []);
 }
+
+public sealed record DemoChatResolutionDiagnostics(
+    bool JsonParsed,
+    int ClaimCount,
+    int FactClaimCount,
+    int AbstentionClaimCount,
+    int AcceptedFactClaimCount,
+    int RejectedMissingTextCount,
+    int RejectedMissingEvidenceCount,
+    int RejectedInvalidEvidenceCount);
+
+public sealed record DemoChatResolutionResult(
+    DemoResolvedChatResponse Response,
+    DemoChatResolutionDiagnostics Diagnostics);
