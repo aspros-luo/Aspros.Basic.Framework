@@ -52,7 +52,7 @@ public sealed class DemoChatResponseResolverTests
         var result = DemoChatResponseResolver.Resolve(output, Sources);
 
         Assert.Equal(
-            "订单创建后初始状态为 Pending。 [来源 1]支付成功后，订单状态变为 Paid。 [来源 1]当前检索到的资料未说明支付失败后的状态，因此无法确定。",
+            "订单创建后初始状态为 Pending。 [来源 1] 支付成功后，订单状态变为 Paid。 [来源 1] 当前检索到的资料未说明支付失败后的状态，因此无法确定。",
             result.Answer);
         Assert.Equal([1], result.CitedSourceIndexes);
     }
