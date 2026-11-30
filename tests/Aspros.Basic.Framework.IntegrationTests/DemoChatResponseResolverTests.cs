@@ -269,9 +269,9 @@ public sealed class DemoChatResponseResolverTests
     public void ChatPrompt_ExtractsSupportedFactsBeforeAbstaining()
     {
         Assert.Contains("只输出一个 JSON 对象", DemoChatPrompt.SystemPrompt);
-        Assert.Contains("先输出所有直接相关且有原文依据的事实", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("你的任务不是判断整个问题能否回答", DemoChatPrompt.SystemPrompt);
         Assert.Contains("只有在完全没有可回答事实时，才只输出 abstention", DemoChatPrompt.SystemPrompt);
-        Assert.Contains("必须先提取已知事实", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("先提取资料中与问题属于同一业务对象", DemoChatPrompt.SystemPrompt);
         Assert.Contains("正确输出", DemoChatPrompt.SystemPrompt);
         Assert.Contains("错误输出", DemoChatPrompt.SystemPrompt);
         Assert.DoesNotContain("事实句必须在句末标注", DemoChatPrompt.SystemPrompt);
