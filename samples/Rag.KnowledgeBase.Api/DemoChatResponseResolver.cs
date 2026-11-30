@@ -44,7 +44,7 @@ public static partial class DemoChatResponseResolver
         try
         {
             response = JsonSerializer.Deserialize<ChatModelResponse>(
-                StripJsonCodeFence(modelOutput), JsonOptions);
+                ExtractJsonPayload(modelOutput), JsonOptions);
         }
         catch (JsonException)
         {
@@ -172,19 +172,52 @@ public static partial class DemoChatResponseResolver
     private static string NormalizeWhitespace(string value) =>
         WhitespacePattern().Replace(value, " ").Trim();
 
-    private static string StripJsonCodeFence(string value)
+    private static string ExtractJsonPayload(string value)
     {
-        var trimmed = value.Trim();
-        if (!trimmed.StartsWith("```", StringComparison.Ordinal))
+        var trimmed = Regex.Replace(
+            value.Trim(),
+            @"<think\\b[^>]*>[\\s\\S]*?</think\\s*>",
+            string.Empty,
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Trim();
+
+        const string fence = "```";
+        if (trimmed.StartsWith(fence, StringComparison.Ordinal))
+        {
+            var firstLineEnd = trimmed.IndexOf('\\n');
+            var lastFence = trimmed.LastIndexOf(fence, StringComparison.Ordinal);
+            if (firstLineEnd >= 0 && lastFence > firstLineEnd)
+            {
+                trimmed = trimmed[(firstLineEnd + 1)..lastFence].Trim();
+            }
+        }
+
+        var jsonStart = trimmed.IndexOf('{');
+        if (jsonStart < 0)
         {
             return trimmed;
         }
 
-        var firstLineEnd = trimmed.IndexOf('\n');
-        var lastFence = trimmed.LastIndexOf("```", StringComparison.Ordinal);
-        return firstLineEnd >= 0 && lastFence > firstLineEnd
-            ? trimmed[(firstLineEnd + 1)..lastFence].Trim()
-            : trimmed;
+        var depth = 0;
+        var inString = false;
+        var escaped = false;
+        for (var index = jsonStart; index < trimmed.Length; index++)
+        {
+            var character = trimmed[index];
+            if (inString)
+            {
+                if (escaped) escaped = false;
+                else if (character == '\\\\') escaped = true;
+                else if (character == '"') inString = false;
+                continue;
+            }
+
+            if (character == '"') inString = true;
+            else if (character == '{') depth++;
+            else if (character == '}' && --depth == 0)
+                return trimmed[jsonStart..(index + 1)];
+        }
+
+        return trimmed[jsonStart..];
     }
 
     internal sealed class ChatModelResponse
