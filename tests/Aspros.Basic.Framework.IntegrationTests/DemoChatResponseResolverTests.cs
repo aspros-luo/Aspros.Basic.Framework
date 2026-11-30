@@ -232,13 +232,49 @@ public sealed class DemoChatResponseResolverTests
     }
 
     [Fact]
+    public void Resolve_ExtractsJsonAfterModelReasoningAndPreamble()
+    {
+        const string output = """
+            <think>
+            I should identify the supported order facts first.
+            </think>
+            Here is the requested structured response:
+            ```json
+            {
+              "claims": [
+                {
+                  "type": "fact",
+                  "text": "订单创建后初始状态为 Pending。",
+                  "evidence": [
+                    { "sourceIndex": 1, "quote": "订单创建后初始状态为 Pending。" }
+                  ]
+                },
+                { "type": "abstention" }
+              ]
+            }
+            ```
+            """;
+
+        var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
+
+        Assert.Equal(
+            "订单创建后初始状态为 Pending。 [来源 1] 现有资料未说明这一点，无法确定。",
+            result.Response.Answer);
+        Assert.Equal([1], result.Response.CitedSourceIndexes);
+        Assert.True(result.Diagnostics.JsonParsed);
+        Assert.Equal(1, result.Diagnostics.AcceptedFactClaimCount);
+    }
+
+    [Fact]
     public void ChatPrompt_ExtractsSupportedFactsBeforeAbstaining()
     {
         Assert.Contains("只输出一个 JSON 对象", DemoChatPrompt.SystemPrompt);
         Assert.Contains("先输出所有直接相关且有原文依据的事实", DemoChatPrompt.SystemPrompt);
         Assert.Contains("只有在完全没有可回答事实时，才只输出 abstention", DemoChatPrompt.SystemPrompt);
         Assert.Contains("必须先提取已知事实", DemoChatPrompt.SystemPrompt);
-        Assert.Contains("拒答文字由 API 生成", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("正确输出", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("错误输出", DemoChatPrompt.SystemPrompt);
+        Assert.DoesNotContain("事实句必须在句末标注", DemoChatPrompt.SystemPrompt);
     }
 
     [Fact]
