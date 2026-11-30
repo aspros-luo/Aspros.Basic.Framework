@@ -176,14 +176,14 @@ public static partial class DemoChatResponseResolver
     {
         var trimmed = Regex.Replace(
             value.Trim(),
-            @"<think\\b[^>]*>[\\s\\S]*?</think\\s*>",
+            @"<think\b[^>]*>[\s\S]*?</think\s*>",
             string.Empty,
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Trim();
 
         const string fence = "```";
         if (trimmed.StartsWith(fence, StringComparison.Ordinal))
         {
-            var firstLineEnd = trimmed.IndexOf('\\n');
+            var firstLineEnd = trimmed.IndexOf('\n');
             var lastFence = trimmed.LastIndexOf(fence, StringComparison.Ordinal);
             if (firstLineEnd >= 0 && lastFence > firstLineEnd)
             {
@@ -206,7 +206,7 @@ public static partial class DemoChatResponseResolver
             if (inString)
             {
                 if (escaped) escaped = false;
-                else if (character == '\\\\') escaped = true;
+                else if (character == '\\') escaped = true;
                 else if (character == '"') inString = false;
                 continue;
             }
