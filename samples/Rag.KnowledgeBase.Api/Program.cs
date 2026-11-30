@@ -40,6 +40,10 @@ builder.Services.AddRagWorker<DemoIngestionJobHandler>(options =>
 
 var app = builder.Build();
 
+app.Logger.LogInformation(
+    "RAG chat model configured: {ChatModel}",
+    builder.Configuration["Ai:Chat:Model"] ?? "(not configured)");
+
 // This is an isolated sample database. Production applications must manage their own
 // schema lifecycle and must not copy this EnsureCreated behavior into business services.
 await using (var scope = app.Services.CreateAsyncScope())
