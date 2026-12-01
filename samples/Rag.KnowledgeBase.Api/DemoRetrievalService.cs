@@ -130,7 +130,6 @@ public sealed class DemoRetrievalService(
                   document.TenantId == tenantId &&
                   document.KnowledgeBaseId == knowledgeBaseId &&
                   document.Status == DocumentStatus.Active &&
-                  document.CurrentVersionId == chunk.DocumentVersionId &&
                   document.ActiveIndexGenerationId != null &&
                   dbContext.Set<RagKnowledgeBase>().Any(knowledgeBase =>
                       knowledgeBase.Id == knowledgeBaseId &&

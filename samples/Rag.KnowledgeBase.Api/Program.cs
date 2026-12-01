@@ -316,7 +316,7 @@ app.MapGet("/api/knowledge-bases/{knowledgeBaseId:guid}/documents", async (
 
     var documents = await db.Set<Document>()
         .AsNoTracking()
-        .Where(x => x.KnowledgeBaseId == knowledgeBaseId && x.TenantId == DemoTenantId)
+        .Where(x => x.KnowledgeBaseId == knowledgeBaseId && x.TenantId == DemoTenantId && x.Status == DocumentStatus.Active)
         .OrderByDescending(x => x.CreatedAtUtc)
         .Select(x => new
         {
@@ -365,7 +365,7 @@ app.MapGet("/api/documents/{documentId:guid}/chunks", async (
     CancellationToken cancellationToken) =>
 {
     var documentExists = await db.Set<Document>()
-        .AnyAsync(x => x.Id == documentId && x.TenantId == DemoTenantId, cancellationToken);
+        .AnyAsync(x => x.Id == documentId && x.TenantId == DemoTenantId && x.Status == DocumentStatus.Active, cancellationToken);
     if (!documentExists)
     {
         return Results.NotFound();

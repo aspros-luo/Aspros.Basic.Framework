@@ -53,3 +53,20 @@ Content-Type: application/json
   "question": "Explain how the RAG demo stores documents and vector indexes.",
   "take": 5
 }
+
+
+### Upload a new version of an existing document
+# Replace documentId and choose a local TXT or Markdown file.
+POST {{baseUrl}}/api/documents/{{documentId}}/versions
+Content-Type: multipart/form-data; boundary=rag-version-boundary
+
+--rag-version-boundary
+Content-Disposition: form-data; name="file"; filename="sample-v2.md"
+Content-Type: text/markdown
+
+Updated sample content. A new index generation is built before replacing the active one.
+--rag-version-boundary--
+
+### Soft-delete a document
+# Replace documentId. The operation is idempotent.
+DELETE {{baseUrl}}/api/documents/{{documentId}}

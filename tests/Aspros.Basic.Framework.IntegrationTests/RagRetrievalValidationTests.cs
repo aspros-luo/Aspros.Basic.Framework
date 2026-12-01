@@ -181,7 +181,7 @@ public sealed class RagRetrievalValidationTests
     }
 
     [Fact]
-    public async Task ResolveActiveMatchesAsync_RejectsChunkFromNonCurrentDocumentVersion()
+    public async Task ResolveActiveMatchesAsync_KeepsLastKnownGoodGenerationSearchableWhileNewVersionBuilds()
     {
         await using var connection = await OpenConnectionAsync();
         await using var db = CreateDbContext(connection);
@@ -211,7 +211,9 @@ public sealed class RagRetrievalValidationTests
             take: 10,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Empty(results);
+        var result = Assert.Single(results);
+        Assert.Equal(seeded.ChunkId, result.ChunkId);
+        Assert.Equal(0.99f, result.Score);
     }
 
     private static async Task<(Guid KnowledgeBaseId, Guid DocumentId, Guid ChunkId, Guid GenerationId)>
