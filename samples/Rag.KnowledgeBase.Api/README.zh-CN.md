@@ -4,13 +4,13 @@
 
 ## 当前可体验能力
 
-- 创建知识库，上传 TXT / Markdown 文件（最大 10 MB）。
+- 创建知识库，上传 TXT / Markdown 文件（最大 10 MB），支持为已有文档追加新版本和软删除。
 - SQLite 保存知识库、文档、版本、摄取任务和规范 Chunk 正文。
 - 持久化 Job Queue + BackgroundService Worker 异步切片。
 - 通过 OpenAI-compatible API 调用真实 Embedding 和 Chat 模型；云端与本地模型分别配置。
 - Qdrant 保存向量与 Chunk / Document / IndexGeneration 标识，不保存规范正文。
 - 后台任务按“切片 → Embedding → Qdrant Upsert → IndexGeneration 激活”执行。
-- 查询时由 Qdrant 召回候选，再回到 SQL 验证文档当前版本和活动索引代次，最后读取规范 Chunk 正文。
+- 查询时由 Qdrant 召回候选，再回到 SQL 验证文档未删除、活动索引代次与 Chunk 版本一致，最后读取规范 Chunk 正文。更新版本期间保留最后一次成功激活的索引，直到新代次完成切换。
 - 提供语义检索 API 与带来源片段的 RAG Chat API。
 
 当前仍不包含 PDF / Office 解析、用户认证/ACL、关键词混合检索、Reranker、生产级审计与成本治理。
@@ -103,13 +103,29 @@ curl -sS http://127.0.0.1:7280/api/ingestion-jobs/<jobId>
 
 等待 status 变为 Succeeded。成功日志会包含 Chunk 数、Embedding 模型、向量维度和激活的 IndexGeneration。
 
-### 4. 查看规范 Chunk
+### 4. 为已有文档上传新版本
+
+~~~bash
+curl -sS -X POST http://127.0.0.1:7280/api/documents/<documentId>/versions -F "file=@./README.md"
+~~~
+
+新版本会创建独立摄取任务。旧索引在新版本索引成功激活前继续提供检索；旧文件在 SQL 事务提交后由后台清理任务异步删除。相同内容哈希不会重复创建版本。
+
+### 5. 软删除文档
+
+~~~bash
+curl -i -X DELETE http://127.0.0.1:7280/api/documents/<documentId>
+~~~
+
+删除会立即使文档退出检索和文档列表；文件及向量由后台清理任务幂等回收。重复删除返回 204。
+
+### 6. 查看规范 Chunk
 
 ~~~bash
 curl -sS http://127.0.0.1:7280/api/documents/<documentId>/chunks
 ~~~
 
-### 5. 执行语义检索
+### 7. 执行语义检索
 
 ~~~bash
 curl -sS -X POST \
@@ -120,7 +136,7 @@ curl -sS -X POST \
 
 返回结果包含相似度分数、文档、Chunk 和来源位置。正文来自 SQL，而不是 Qdrant payload。
 
-### 6. 进行带来源的 RAG 问答
+### 8. 进行带来源的 RAG 问答
 
 ~~~bash
 curl -sS -X POST \
@@ -141,6 +157,8 @@ curl -sS -X POST \
 | POST | /api/knowledge-bases/{id}/documents | 上传 TXT / Markdown |
 | GET | /api/knowledge-bases/{id}/documents | 文档与 Chunk 数量 |
 | GET | /api/ingestion-jobs/{id} | 摄取任务状态 |
+| POST | /api/documents/{id}/versions | 上传新版本 |
+| DELETE | /api/documents/{id} | 软删除文档 |
 | GET | /api/documents/{id}/chunks | 查看规范 Chunk 正文 |
 | POST | /api/knowledge-bases/{id}/search | 语义检索 |
 | POST | /api/knowledge-bases/{id}/chat | 带来源的 RAG 问答 |
@@ -151,6 +169,6 @@ curl -sS -X POST \
 - 真实模型调用：不是 Fake Embedding 或静态答案。
 - Qdrant 只存向量和标识，SQL 是正文、版本和活动索引状态的事实来源。
 - 每个 IngestionJob 最多关联一个 IndexGeneration；重试复用同一代，激活采用已有 EF Core CAS 激活器。
-- 查询结果必须通过 SQL 校验 Document 未删除、Chunk 属于当前文档版本且 IndexGeneration 仍为活动代次。
+- 查询结果必须通过 SQL 校验 Document 未删除、Chunk 属于文档当前选中的活动索引代次且 IndexGeneration 状态仍为 Active。新版本索引构建期间允许继续检索旧的最后一次成功代次。
 - 当前使用单一 Demo Tenant，不代表生产环境已完成 ACL 隔离。
 - Qdrant 当前为本地单节点 Demo 部署；生产环境需补充认证、备份、监控、索引清理和高可用策略。
