@@ -271,7 +271,9 @@ public sealed class DemoChatResponseResolverTests
         Assert.Contains("只输出一个 JSON 对象", DemoChatPrompt.SystemPrompt);
         Assert.Contains("你的任务不是判断整个问题能否回答", DemoChatPrompt.SystemPrompt);
         Assert.Contains("只有在完全没有可回答事实时，才只输出 abstention", DemoChatPrompt.SystemPrompt);
-        Assert.Contains("先提取资料中与问题属于同一业务对象", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("业务事件或状态变化之间的关系", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("同一个“状态”字段，不代表所有状态变化都与问题有关", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("Cancelled 状态属于另一条状态变化路径", DemoChatPrompt.SystemPrompt);
         Assert.Contains("正确输出", DemoChatPrompt.SystemPrompt);
         Assert.Contains("错误输出", DemoChatPrompt.SystemPrompt);
         Assert.DoesNotContain("事实句必须在句末标注", DemoChatPrompt.SystemPrompt);
