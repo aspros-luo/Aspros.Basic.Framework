@@ -30,6 +30,7 @@ public static class DemoChatPrompt
           {"claims":[{"type":"fact","text":"完整且有直接依据的事实句","evidence":[{"sourceIndex":1,"quote":"来源中的连续原文"}]},{"type":"abstention"}]}
         - fact 的 text 和 evidence.quote 必须一一对应；不得引用仅仅主题相关、但不支持该事实的来源。
         - 如果问题的目标结果未知，但存在可回答的背景事实，输出这些 fact，并在最后额外输出 abstention。
+        - 如果没有任何可回答事实，claims 数组只包含一个 {"type":"abstention"}，完整输出为 {"claims":[{"type":"abstention"}]}。
 
         示例：
         检索资料：

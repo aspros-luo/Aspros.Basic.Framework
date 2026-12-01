@@ -134,7 +134,7 @@ public sealed class DemoCitationResolverTests
     {
         Assert.Contains("不得为了让拒答看起来有依据而引用来源", DemoChatPrompt.SystemPrompt);
         Assert.Contains("拒答文本由 API 生成", DemoChatPrompt.SystemPrompt);
-        Assert.Contains("""输出 {"type":"abstention"}""", DemoChatPrompt.SystemPrompt);
+        Assert.Contains("""{"claims":[{"type":"abstention"}]}""", DemoChatPrompt.SystemPrompt);
     }
 
     [Fact]
