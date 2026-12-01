@@ -216,6 +216,32 @@ public sealed class RagRetrievalValidationTests
         Assert.Equal(0.99f, result.Score);
     }
 
+    [Fact]
+    public async Task ResolveActiveMatchesAsync_ExcludesSoftDeletedDocumentsImmediately()
+    {
+        await using var connection = await OpenConnectionAsync();
+        await using var db = CreateDbContext(connection);
+        await db.Database.EnsureCreatedAsync();
+        var seeded = await SeedDocumentAsync(db);
+
+        var document = await db.Set<Document>().SingleAsync(item => item.Id == seeded.DocumentId);
+        document.MarkDeleted();
+        await db.SaveChangesAsync();
+
+        var results = await DemoRetrievalService.ResolveActiveMatchesAsync(
+            db,
+            "tenant-a",
+            seeded.KnowledgeBaseId,
+            new Dictionary<(Guid ChunkId, Guid GenerationId), float>
+            {
+                [(seeded.ChunkId, seeded.GenerationId)] = 0.99f
+            },
+            take: 10,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Empty(results);
+    }
+
     private static async Task<(Guid KnowledgeBaseId, Guid DocumentId, Guid ChunkId, Guid GenerationId)>
         SeedDocumentAsync(DemoRagDbContext db)
     {
