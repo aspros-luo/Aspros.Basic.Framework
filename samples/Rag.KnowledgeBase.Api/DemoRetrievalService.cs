@@ -98,9 +98,10 @@ public sealed class DemoRetrievalService(
 
     /// <summary>
     /// Resolves vector candidates against relational source-of-truth state.
-    /// A candidate is valid only when its knowledge base is available, its document and
-    /// chunk still point to the same current version, and the document's selected generation
-    /// is an Active generation belonging to that exact tenant/knowledge base/document/version.
+    /// A candidate is valid only when its knowledge base is available, its document is active,
+    /// and the selected Active generation belongs to the exact tenant/knowledge base/document
+    /// and chunk version. During a rebuild, that generation may intentionally reference the
+    /// previous document version until its replacement is activated.
     /// No final Top-N truncation is performed here.
     /// </summary>
     public static async Task<IReadOnlyList<DemoRetrievedChunk>> ResolveActiveCandidatesAsync(
