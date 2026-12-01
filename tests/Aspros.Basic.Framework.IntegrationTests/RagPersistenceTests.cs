@@ -656,6 +656,40 @@ public sealed class RagPersistenceTests
         Assert.Equal(IndexGenerationStatus.Failed, generationAfterReconciliation.Status);
     }
 
+    [Fact]
+    public async Task IndexGenerationActivator_DoesNotReactivateDocumentAfterSoftDelete()
+    {
+        await using var connection = await OpenConnectionAsync();
+        var options = CreateOptions(connection);
+        await using var db = new RagTestDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+
+        var (knowledgeBase, document, version) = CreateDocumentGraph();
+        var job = CreateIndexJob(knowledgeBase, document, version);
+        var generation = IndexGeneration.Create(
+            job, "local-embedding-v1", 768, "plain-text-v1");
+
+        db.AddRange(knowledgeBase, document, version, job, generation);
+        await db.SaveChangesAsync();
+
+        document.MarkDeleted();
+        await db.SaveChangesAsync();
+
+        var activator = new EfCoreIndexGenerationActivator<RagTestDbContext>(db);
+        Assert.False(await activator.ActivateAsync(document.Id, generation.Id));
+
+        var persistedDocument = await db.Set<Document>()
+            .AsNoTracking()
+            .SingleAsync();
+        var persistedGeneration = await db.Set<IndexGeneration>()
+            .AsNoTracking()
+            .SingleAsync();
+
+        Assert.Equal(DocumentStatus.Deleted, persistedDocument.Status);
+        Assert.Null(persistedDocument.ActiveIndexGenerationId);
+        Assert.Equal(IndexGenerationStatus.Building, persistedGeneration.Status);
+    }
+
     private static async Task<(Guid JobId, Guid GenerationId)> SeedJobWithGenerationAsync(
         DbContextOptions<RagTestDbContext> options,
         int maxAttempts)
