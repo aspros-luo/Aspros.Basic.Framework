@@ -51,7 +51,9 @@ public sealed class DemoVectorCleanupService(
             var db = scope.ServiceProvider.GetRequiredService<DemoRagDbContext>();
             candidates = await db.Set<IndexGeneration>()
                 .Where(generation =>
-                    generation.Status == IndexGenerationStatus.Retired &&
+                    (generation.Status == IndexGenerationStatus.Retired ||
+                     (generation.Status == IndexGenerationStatus.Failed &&
+                      generation.IngestionJob.Status == IngestionJobStatus.Failed)) &&
                     !db.Set<DemoVectorCleanupRecord>()
                         .Any(receipt => receipt.IndexGenerationId == generation.Id))
                 .OrderBy(generation => generation.RetiredAtUtc)
@@ -73,7 +75,9 @@ public sealed class DemoVectorCleanupService(
                 .AsNoTracking()
                 .SingleOrDefaultAsync(item =>
                     item.Id == generationId &&
-                    item.Status == IndexGenerationStatus.Retired,
+                    (item.Status == IndexGenerationStatus.Retired ||
+                     (item.Status == IndexGenerationStatus.Failed &&
+                      item.IngestionJob.Status == IngestionJobStatus.Failed)),
                     cancellationToken);
 
             if (generation is null)
@@ -106,7 +110,7 @@ public sealed class DemoVectorCleanupService(
                 await db.SaveChangesAsync(cancellationToken);
 
                 logger.LogInformation(
-                    "Removed vectors for retired index generation {IndexGenerationId}.",
+                    "Removed vectors for inactive index generation {IndexGenerationId}.",
                     generation.Id);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -117,7 +121,7 @@ public sealed class DemoVectorCleanupService(
             {
                 logger.LogWarning(
                     exception,
-                    "Could not clean vectors for retired index generation {IndexGenerationId}; it will be retried.",
+                    "Could not clean vectors for inactive index generation {IndexGenerationId}; it will be retried.",
                     generation.Id);
             }
         }

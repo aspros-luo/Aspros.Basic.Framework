@@ -30,6 +30,7 @@ builder.Services.AddSingleton<DemoVectorStore>();
 builder.Services.AddScoped<DemoRetrievalService>();
 builder.Services.AddRagEntityFrameworkCore<DemoRagDbContext>();
 builder.Services.AddHostedService<DemoVectorCleanupService>();
+builder.Services.AddHostedService<DemoDocumentFileCleanupService>();
 builder.Services.AddRagWorker<DemoIngestionJobHandler>(options =>
 {
     options.MaxConcurrency = 2;
@@ -57,6 +58,10 @@ await using (var scope = app.Services.CreateAsyncScope())
         CREATE TABLE IF NOT EXISTS "DemoVectorCleanupRecords" (
             "IndexGenerationId" TEXT NOT NULL CONSTRAINT "PK_DemoVectorCleanupRecords" PRIMARY KEY,
             "CompletedAtUtc" TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS "DemoDocumentFileCleanupRecords" (
+            "StorageKey" TEXT NOT NULL CONSTRAINT "PK_DemoDocumentFileCleanupRecords" PRIMARY KEY,
+            "CompletedAtUtc" TEXT NULL
         );
         """);
 }
@@ -92,6 +97,8 @@ li{margin:10px 0} a{color:#2563eb}
 <p class="muted">AI 使用 OpenAI-compatible API；云端与本地模型可独立配置。Qdrant 仅保存向量和标识，Chunk 正文仍以 SQLite 为准。</p>
 </body></html>
 """, "text/html; charset=utf-8"));
+
+app.MapDocumentLifecycleEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new
 {
