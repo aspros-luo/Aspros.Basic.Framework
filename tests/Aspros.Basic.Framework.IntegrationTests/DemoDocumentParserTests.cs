@@ -67,6 +67,7 @@ public sealed class DemoDocumentParserTests
         Assert.Single(parsed.Sections);
         Assert.Equal("Products", parsed.Sections[0].SectionTitle);
         Assert.Contains("SKU-001", parsed.Sections[0].Content);
+        Assert.DoesNotContain("C=3", parsed.Sections[0].Content);
         Assert.Contains("rows:", parsed.Sections[0].SourceLocation);
     }
 
@@ -124,6 +125,7 @@ public sealed class DemoDocumentParserTests
             sheet.Cell(1, 2).Value = "Name";
             sheet.Cell(2, 1).Value = "SKU-001";
             sheet.Cell(2, 2).Value = "Coffee grinder";
+            sheet.Cell(2, 3).FormulaA1 = "1+2";
             workbook.SaveAs(stream);
         }
         stream.Position = 0;

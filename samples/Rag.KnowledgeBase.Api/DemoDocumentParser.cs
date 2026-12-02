@@ -199,7 +199,9 @@ public sealed class DemoDocumentParser : IDocumentParser
                 {
                     if (++totalCells > MaxExcelCells)
                         throw new InvalidDataException($"XLSX exceeds the {MaxExcelCells}-cell limit.");
-                    var value = cell.GetFormattedString().Trim();
+                    // Never trigger formula recalculation during ingestion. Use the cached
+                    // value from the workbook; ordinary cells retain their display formatting.
+                    var value = (cell.HasFormula ? cell.CachedValue.ToString() : cell.GetFormattedString()).Trim();
                     if (value.Length > 0) values.Add($"{cell.Address.ColumnLetter}={value}");
                     totalCharacters += value.Length;
                     EnsureTextLimit(totalCharacters);
