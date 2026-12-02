@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using System.Text;
 using Aspros.Base.Framework.RAG.Abstractions;
 using ClosedXML.Excel;
@@ -203,5 +205,43 @@ public sealed class DemoDocumentParserTests
         foreach (var offset in offsets.Skip(1)) builder.Append($"{offset:D10} 00000 n \n");
         builder.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xrefOffset}\n%%EOF");
         return new MemoryStream(Encoding.ASCII.GetBytes(builder.ToString()));
+    }
+}
+
+
+public sealed class DemoDocumentUploadLimitsTests
+{
+    [Fact]
+    public void Apply_SetsRequestBodyLimitToFileLimitPlusMultipartOverhead()
+    {
+        var context = new DefaultHttpContext();
+        var feature = new TestMaxRequestBodySizeFeature();
+        context.Features.Set<IHttpMaxRequestBodySizeFeature>(feature);
+
+        DemoDocumentUploadLimits.Apply(context.Request);
+
+        Assert.Equal(10 * 1024 * 1024 + 64 * 1024, feature.MaxRequestBodySize);
+    }
+
+    [Fact]
+    public void Apply_DoesNotChangeLimitAfterRequestBodyHasStarted()
+    {
+        var context = new DefaultHttpContext();
+        var feature = new TestMaxRequestBodySizeFeature
+        {
+            IsReadOnly = true,
+            MaxRequestBodySize = 1234
+        };
+        context.Features.Set<IHttpMaxRequestBodySizeFeature>(feature);
+
+        DemoDocumentUploadLimits.Apply(context.Request);
+
+        Assert.Equal(1234, feature.MaxRequestBodySize);
+    }
+
+    private sealed class TestMaxRequestBodySizeFeature : IHttpMaxRequestBodySizeFeature
+    {
+        public bool IsReadOnly { get; set; }
+        public long? MaxRequestBodySize { get; set; }
     }
 }
