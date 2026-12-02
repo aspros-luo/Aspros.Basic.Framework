@@ -104,7 +104,35 @@ public sealed class DemoDocumentParser : IDocumentParser
         foreach (var page in document.GetPages())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var text = page.Text.Trim();
+            // PdfPig's page.Text concatenates positioned text fragments. Rebuild
+            // visual lines from words so adjacent lines never become one run-on sentence.
+            var words = page.GetWords()
+                .Where(word => !string.IsNullOrWhiteSpace(word.Text))
+                .OrderByDescending(word => word.BoundingBox.Bottom)
+                .ThenBy(word => word.BoundingBox.Left)
+                .ToList();
+
+            var lines = new List<(double Baseline, List<(double Left, string Text)> Words)>();
+            foreach (var word in words)
+            {
+                var baseline = word.BoundingBox.Bottom;
+                var lineIndex = lines.FindIndex(line => Math.Abs(line.Baseline - baseline) <= 2.0);
+                if (lineIndex < 0)
+                {
+                    lines.Add((baseline, [(word.BoundingBox.Left, word.Text)]));
+                }
+                else
+                {
+                    lines[lineIndex].Words.Add((word.BoundingBox.Left, word.Text));
+                }
+            }
+
+            var text = string.Join(
+                Environment.NewLine,
+                lines.OrderByDescending(line => line.Baseline)
+                    .Select(line => string.Join(" ", line.Words.OrderBy(word => word.Left)
+                        .Select(word => word.Text)))
+            ).Trim();
             if (text.Length == 0) continue;
             extractedCharacters += text.Length;
             EnsureTextLimit(extractedCharacters);
@@ -129,6 +157,7 @@ public sealed class DemoDocumentParser : IDocumentParser
         string? currentHeading = null;
         var paragraphCount = 0;
         var sectionStart = 1;
+        var sectionEnd = 0;
         var extractedCharacters = 0;
         foreach (var paragraph in body.Descendants<Paragraph>())
         {
@@ -152,6 +181,7 @@ public sealed class DemoDocumentParser : IDocumentParser
                 sectionStart = paragraphCount;
             }
             current.AppendLine(text);
+            sectionEnd = paragraphCount;
             extractedCharacters += text.Length;
             EnsureTextLimit(extractedCharacters);
         }
@@ -164,7 +194,7 @@ public sealed class DemoDocumentParser : IDocumentParser
             var value = current.ToString().Trim();
             if (value.Length > 0)
                 sections.Add(new ParsedDocumentSection(value, SectionTitle: currentHeading,
-                    SourceLocation: $"paragraphs:{sectionStart}-{paragraphCount}"));
+                    SourceLocation: $"paragraphs:{sectionStart}-{sectionEnd}"));
             current.Clear();
         }
     }

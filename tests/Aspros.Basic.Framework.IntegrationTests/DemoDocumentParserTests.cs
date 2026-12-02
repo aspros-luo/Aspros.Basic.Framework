@@ -47,15 +47,34 @@ public sealed class DemoDocumentParserTests
     }
 
     [Fact]
+    public async Task ParsePdf_PreservesWordAndLineSeparators()
+    {
+        await using var stream = CreatePdf(
+            "M2 PDF Acceptance",
+            "The unique phrase is golden meadow 486.",
+            "This document validates PDF text and page extraction.");
+        var parsed = await _parser.ParseAsync(stream, "application/pdf");
+
+        Assert.Single(parsed.Sections);
+        Assert.Contains("M2 PDF Acceptance" + Environment.NewLine
+            + "The unique phrase is golden meadow 486." + Environment.NewLine
+            + "This document validates PDF text and page extraction.", parsed.Sections[0].Content);
+    }
+
+    [Fact]
     public async Task ParseDocx_PreservesHeadingAndParagraphLocation()
     {
         await using var stream = CreateDocx();
         var parsed = await _parser.ParseAsync(stream,
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 
-        Assert.Contains(parsed.Sections, section => section.SectionTitle == "Architecture");
-        Assert.Contains(parsed.Sections, section => section.Content.Contains("Canonical chunk text", StringComparison.Ordinal));
-        Assert.All(parsed.Sections, section => Assert.StartsWith("paragraphs:", section.SourceLocation));
+        Assert.Equal(2, parsed.Sections.Count);
+        Assert.Equal("Architecture", parsed.Sections[0].SectionTitle);
+        Assert.Equal("paragraphs:1-2", parsed.Sections[0].SourceLocation);
+        Assert.Equal("Details", parsed.Sections[1].SectionTitle);
+        Assert.Equal("paragraphs:3-4", parsed.Sections[1].SourceLocation);
+        Assert.Contains("Canonical chunk text", parsed.Sections[0].Content);
+        Assert.Contains("Additional detail", parsed.Sections[1].Content);
     }
 
     [Fact]
@@ -109,7 +128,10 @@ public sealed class DemoDocumentParserTests
             main.Document = new WordDocument(new Body(
                 new Paragraph(new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }),
                     new Run(new Text("Architecture"))),
-                new Paragraph(new Run(new Text("Canonical chunk text is stored in SQL.")))));
+                new Paragraph(new Run(new Text("Canonical chunk text is stored in SQL."))),
+                new Paragraph(new ParagraphProperties(new ParagraphStyleId { Val = "Heading2" }),
+                    new Run(new Text("Details"))),
+                new Paragraph(new Run(new Text("Additional detail is preserved.")))));
             main.Document.Save();
         }
         stream.Position = 0;
@@ -133,9 +155,19 @@ public sealed class DemoDocumentParserTests
         return stream;
     }
 
-    private static MemoryStream CreatePdf(string text)
+    private static MemoryStream CreatePdf(params string[] lines)
     {
-        var streamText = $"BT /F1 12 Tf 20 80 Td ({text}) Tj ET";
+        var streamBuilder = new StringBuilder("BT /F1 12 Tf 20 100 Td ");
+        for (var index = 0; index < lines.Length; index++)
+        {
+            if (index > 0) streamBuilder.Append("0 -20 Td ");
+            var escaped = lines[index].Replace("\\", "\\\\", StringComparison.Ordinal)
+                .Replace("(", "\\(", StringComparison.Ordinal)
+                .Replace(")", "\\)", StringComparison.Ordinal);
+            streamBuilder.Append($"({escaped}) Tj ");
+        }
+        streamBuilder.Append("ET");
+        var streamText = streamBuilder.ToString();
         var streamLength = Encoding.ASCII.GetByteCount(streamText);
         var objects = new[]
         {
