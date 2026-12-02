@@ -30,7 +30,17 @@ public static class DemoDocumentLifecycleEndpoints
             return Results.BadRequest(new { error = "Use multipart/form-data with a file field named 'file'." });
         }
 
-        var form = await request.ReadFormAsync(cancellationToken);
+        DemoDocumentUploadLimits.Apply(request);
+        IFormCollection form;
+        try
+        {
+            form = await request.ReadFormAsync(cancellationToken);
+        }
+        catch (InvalidDataException)
+        {
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        }
+
         var file = form.Files.GetFile("file");
         if (file is null || file.Length == 0)
         {
