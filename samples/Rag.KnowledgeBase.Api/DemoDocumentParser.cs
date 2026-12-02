@@ -52,6 +52,7 @@ public sealed class DemoDocumentParser : IDocumentParser
         string? currentHeading = null;
         var lineNumber = 0;
         var sectionStartLine = 1;
+        var sectionEndLine = 0;
 
         foreach (var rawLine in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
         {
@@ -73,11 +74,13 @@ public sealed class DemoDocumentParser : IDocumentParser
                 currentHeading = heading;
                 sectionStartLine = lineNumber;
                 current.AppendLine(heading);
+                sectionEndLine = lineNumber;
             }
             else
             {
                 if (current.Length == 0) sectionStartLine = lineNumber;
                 current.AppendLine(line);
+                sectionEndLine = lineNumber;
             }
         }
         Flush();
@@ -88,7 +91,7 @@ public sealed class DemoDocumentParser : IDocumentParser
             var value = current.ToString().Trim();
             if (value.Length > 0)
                 sections.Add(new ParsedDocumentSection(value, SectionTitle: currentHeading,
-                    SourceLocation: $"lines:{sectionStartLine}-{lineNumber}"));
+                    SourceLocation: $"lines:{sectionStartLine}-{sectionEndLine}"));
             current.Clear();
         }
     }
