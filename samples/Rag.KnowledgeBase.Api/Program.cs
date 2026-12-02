@@ -382,6 +382,8 @@ app.MapGet("/api/documents/{documentId:guid}/chunks", async (
             x.ChunkIndex,
             x.Content,
             x.ContentHash,
+            x.PageNumber,
+            x.SectionTitle,
             x.SourceLocation,
             x.CreatedAtUtc
         })
@@ -455,7 +457,7 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
     }
 
     var context = string.Join("\n\n", sources.Select((source, index) =>
-        $"[来源 {index + 1}] 文档：{source.DocumentTitle}；位置：{source.SourceLocation ?? "未知"}\n{source.Content}"));
+        $"[来源 {index + 1}] 文档：{source.DocumentTitle}；章节：{source.SectionTitle ?? "无"}；页码：{source.PageNumber?.ToString() ?? "无"}；位置：{source.SourceLocation ?? "未知"}\n{source.Content}"));
     var generatedAnswer = await aiClient.CompleteAsync(
         DemoChatPrompt.SystemPrompt,
         $"检索资料：\n{context}\n\n用户问题：{request.Question}",
@@ -501,6 +503,8 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
             source.DocumentId,
             source.DocumentTitle,
             source.ChunkId,
+            source.PageNumber,
+            source.SectionTitle,
             source.SourceLocation,
             source.Score,
             source.Content
@@ -514,6 +518,8 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
                 source.DocumentId,
                 source.DocumentTitle,
                 source.ChunkId,
+                source.PageNumber,
+                source.SectionTitle,
                 source.SourceLocation,
                 source.Content
             };

@@ -10,7 +10,9 @@ public sealed record DemoRetrievedChunk(
     string DocumentTitle,
     string Content,
     string? SourceLocation,
-    float Score);
+    float Score,
+    int? PageNumber = null,
+    string? SectionTitle = null);
 
 public sealed class DemoRetrievalService(
     DemoRagDbContext dbContext,
@@ -149,6 +151,8 @@ public sealed class DemoRetrievalService(
                 chunk.DocumentId,
                 document.Title,
                 chunk.Content,
+                chunk.PageNumber,
+                chunk.SectionTitle,
                 chunk.SourceLocation,
                 document.ActiveIndexGenerationId
             }).ToListAsync(cancellationToken);
@@ -165,7 +169,9 @@ public sealed class DemoRetrievalService(
                     row.Title,
                     row.Content,
                     row.SourceLocation,
-                    scores[(row.Id, activeGenerationId)]);
+                    scores[(row.Id, activeGenerationId)],
+                    row.PageNumber,
+                    row.SectionTitle);
             })
             .OrderByDescending(x => x.Score)
             .ToArray();
