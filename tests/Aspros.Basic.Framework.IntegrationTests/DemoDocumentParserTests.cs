@@ -36,6 +36,20 @@ public sealed class DemoDocumentParserTests
     }
 
     [Fact]
+    public async Task ParseMarkdown_SectionSourceRangesDoNotOverlap()
+    {
+        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(
+            "# First Section\nFirst section content.\n\n## Second Section\nSecond section content."));
+        var parsed = await _parser.ParseAsync(stream, "text/markdown");
+
+        Assert.Equal(2, parsed.Sections.Count);
+        Assert.Equal("lines:1-2", parsed.Sections[0].SourceLocation);
+        Assert.Equal("lines:4-5", parsed.Sections[1].SourceLocation);
+        Assert.Equal("First Section", parsed.Sections[0].SectionTitle);
+        Assert.Equal("Second Section", parsed.Sections[1].SectionTitle);
+    }
+
+    [Fact]
     public async Task ParsePdf_PreservesPageNumber()
     {
         await using var stream = CreatePdf("PDF extraction marker");
