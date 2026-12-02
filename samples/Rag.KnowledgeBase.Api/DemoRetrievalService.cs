@@ -10,9 +10,11 @@ public sealed record DemoRetrievedChunk(
     string DocumentTitle,
     string Content,
     string? SourceLocation,
-    float Score,
-    int? PageNumber = null,
-    string? SectionTitle = null);
+    float Score)
+{
+    public int? PageNumber { get; init; }
+    public string? SectionTitle { get; init; }
+}
 
 public sealed class DemoRetrievalService(
     DemoRagDbContext dbContext,
@@ -169,9 +171,11 @@ public sealed class DemoRetrievalService(
                     row.Title,
                     row.Content,
                     row.SourceLocation,
-                    scores[(row.Id, activeGenerationId)],
-                    row.PageNumber,
-                    row.SectionTitle);
+                    scores[(row.Id, activeGenerationId)])
+                {
+                    PageNumber = row.PageNumber,
+                    SectionTitle = row.SectionTitle
+                };
             })
             .OrderByDescending(x => x.Score)
             .ToArray();
