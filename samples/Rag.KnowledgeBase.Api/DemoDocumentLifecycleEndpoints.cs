@@ -135,7 +135,6 @@ public static class DemoDocumentLifecycleEndpoints
                 version.Id,
                 $"ingest:{document.Id:N}:v{version.VersionNumber}");
 
-            await AddFileCleanupRecordAsync(db, previousVersion.SourceUri, cancellationToken);
             db.Add(version);
             db.Add(job);
             await db.SaveChangesAsync(cancellationToken);
