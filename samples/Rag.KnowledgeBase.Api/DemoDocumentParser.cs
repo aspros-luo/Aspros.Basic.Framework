@@ -185,20 +185,18 @@ public sealed class DemoDocumentParser : IDocumentParser
             cancellationToken.ThrowIfCancellationRequested();
             var usedRange = worksheet.RangeUsed();
             if (usedRange is null) continue;
-            var firstRow = usedRange.RangeAddress.FirstAddress.RowNumber;
-            var lastRow = usedRange.RangeAddress.LastAddress.RowNumber;
-            var firstColumn = usedRange.RangeAddress.FirstAddress.ColumnNumber;
-            var lastColumn = usedRange.RangeAddress.LastAddress.ColumnNumber;
+            var usedRows = worksheet.RowsUsed().ToList();
+            if (usedRows.Count == 0) continue;
+            var firstRow = usedRows[0].RowNumber();
+            var lastRow = usedRows[^1].RowNumber();
             var rows = new StringBuilder();
 
-            for (var rowNumber = firstRow; rowNumber <= lastRow; rowNumber++)
+            foreach (var row in usedRows)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var values = new List<string>();
-                for (var columnNumber = firstColumn; columnNumber <= lastColumn; columnNumber++)
+                foreach (var cell in row.CellsUsed())
                 {
-                    var cell = worksheet.Cell(rowNumber, columnNumber);
-                    if (cell.IsEmpty()) continue;
                     if (++totalCells > MaxExcelCells)
                         throw new InvalidDataException($"XLSX exceeds the {MaxExcelCells}-cell limit.");
                     var value = cell.GetFormattedString().Trim();
@@ -206,7 +204,7 @@ public sealed class DemoDocumentParser : IDocumentParser
                     totalCharacters += value.Length;
                     EnsureTextLimit(totalCharacters);
                 }
-                if (values.Count > 0) rows.AppendLine($"Row {rowNumber}: {string.Join(" | ", values)}");
+                if (values.Count > 0) rows.AppendLine($"Row {row.RowNumber()}: {string.Join(" | ", values)}");
             }
             var sheetText = rows.ToString().Trim();
             if (sheetText.Length > 0)
