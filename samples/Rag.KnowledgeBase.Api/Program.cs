@@ -89,7 +89,7 @@ li{margin:10px 0} a{color:#2563eb}
 <h2>快速体验</h2>
 <ol>
 <li>创建知识库：<code>POST /api/knowledge-bases</code></li>
-<li>上传 TXT / Markdown：<code>POST /api/knowledge-bases/{id}/documents</code>，multipart 字段名为 <code>file</code></li>
+<li>上传 TXT / Markdown / PDF / DOCX / XLSX：<code>POST /api/knowledge-bases/{id}/documents</code>，multipart 字段名为 <code>file</code></li>
 <li>查看任务：<code>GET /api/ingestion-jobs/{jobId}</code></li>
 <li>查看切片：<code>GET /api/documents/{documentId}/chunks</code></li>
 <li>语义检索：<code>POST /api/knowledge-bases/{id}/search</code></li>
