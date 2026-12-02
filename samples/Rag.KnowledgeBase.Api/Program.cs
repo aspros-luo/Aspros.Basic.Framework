@@ -186,9 +186,9 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/documents", async (
         return Results.BadRequest(new { error = "A non-empty file field named 'file' is required." });
     }
 
-    if (file.Length > 10 * 1024 * 1024)
+    if (file.Length > DemoDocumentUploadLimits.MaxFileBytes)
     {
-        return Results.BadRequest(new { error = "The maximum document size is 10 MB." });
+        return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
     }
 
     var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
