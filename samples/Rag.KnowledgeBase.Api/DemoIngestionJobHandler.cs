@@ -136,8 +136,11 @@ public sealed class DemoIngestionJobHandler(
         {
             if (document.ActiveIndexGenerationId == generation.Id)
             {
-                // The worker may have crashed after the CAS activation but before acknowledging
-                // the queue lease. The already-active generation is a completed idempotent result.
+                // The worker may have crashed after the CAS activation but before scheduling
+                // old source cleanup or acknowledging the queue lease. Reconcile cleanup here
+                // before treating the replay as complete.
+                await DemoDocumentFileCleanupScheduler.ScheduleSupersededVersionFilesAsync(
+                    dbContext, document.Id, cancellationToken);
                 return;
             }
 
@@ -205,6 +208,11 @@ public sealed class DemoIngestionJobHandler(
             throw new InvalidOperationException(
                 "The index generation could not be activated because the document changed concurrently. The worker can retry safely.");
         }
+
+        // The activation transaction has retired the previous generation. Only now is its
+        // source file eligible for cleanup; if this save fails, the job replay reconciles it.
+        await DemoDocumentFileCleanupScheduler.ScheduleSupersededVersionFilesAsync(
+            dbContext, document.Id, cancellationToken);
 
         logger.LogInformation(
             "Indexed document {DocumentId}, version {VersionNumber}: persisted {ChunkCount} chunks and activated generation {GenerationId} using {EmbeddingModel} ({Dimensions} dimensions).",
