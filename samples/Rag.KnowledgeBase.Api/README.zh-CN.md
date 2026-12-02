@@ -4,7 +4,7 @@
 
 ## 当前可体验能力
 
-- 创建知识库，上传 TXT / Markdown 文件（最大 10 MB），支持为已有文档追加新版本和软删除。
+- 创建知识库，上传 TXT / Markdown / PDF / DOCX / XLSX 文件（最大 10 MB），支持为已有文档追加新版本和软删除。
 - SQLite 保存知识库、文档、版本、摄取任务和规范 Chunk 正文。
 - 持久化 Job Queue + BackgroundService Worker 异步切片。
 - 通过 OpenAI-compatible API 调用真实 Embedding 和 Chat 模型；云端与本地模型分别配置。
@@ -13,7 +13,7 @@
 - 查询时由 Qdrant 召回候选，再回到 SQL 验证文档未删除、活动索引代次与 Chunk 版本一致，最后读取规范 Chunk 正文。更新版本期间保留最后一次成功激活的索引，直到新代次完成切换。
 - 提供语义检索 API 与带来源片段的 RAG Chat API。
 
-当前仍不包含 PDF / Office 解析、用户认证/ACL、关键词混合检索、Reranker、生产级审计与成本治理。
+当前支持 PDF 文本层提取、DOCX 段落/标题提取、XLSX 工作表/单元格文本提取；不支持扫描件 OCR、图片理解、宏执行、旧版 DOC/XLS、PPTX、关键词混合检索、Reranker、生产级审计与成本治理。
 
 ## 启动依赖
 
@@ -93,7 +93,7 @@ curl -sS -X POST \
   -F 'file=@./README.md'
 ~~~
 
-响应会包含 documentId、versionId 和 jobId。上传成功只代表文件与摄取任务已持久化，后台 Worker 随后执行切片和向量索引。
+响应会包含 documentId、versionId 和 jobId。上传成功只代表文件与摄取任务已持久化，后台 Worker 随后执行格式解析、来源感知切片和向量索引。支持 PDF、DOCX、XLSX；扫描 PDF（无文本层）会明确失败，不会自动 OCR。
 
 ### 3. 查看任务状态
 
@@ -154,7 +154,7 @@ curl -sS -X POST \
 | GET | /health | 健康检查 |
 | POST | /api/knowledge-bases | 创建知识库 |
 | GET | /api/knowledge-bases | 列出知识库 |
-| POST | /api/knowledge-bases/{id}/documents | 上传 TXT / Markdown |
+| POST | /api/knowledge-bases/{id}/documents | 上传 TXT / Markdown / PDF / DOCX / XLSX |
 | GET | /api/knowledge-bases/{id}/documents | 文档与 Chunk 数量 |
 | GET | /api/ingestion-jobs/{id} | 摄取任务状态 |
 | POST | /api/documents/{id}/versions | 上传新版本 |
@@ -172,3 +172,13 @@ curl -sS -X POST \
 - 查询结果必须通过 SQL 校验 Document 未删除、Chunk 属于文档当前选中的活动索引代次且 IndexGeneration 状态仍为 Active。新版本索引构建期间允许继续检索旧的最后一次成功代次。
 - 当前使用单一 Demo Tenant，不代表生产环境已完成 ACL 隔离。
 - Qdrant 当前为本地单节点 Demo 部署；生产环境需补充认证、备份、监控、索引清理和高可用策略。
+
+
+## 文档解析限制（M2）
+
+- 上传文件仍限制为 10 MB；DOCX/XLSX 解压后总大小最多 64 MB，最多 2,000 个 ZIP 条目。
+- PDF 最多 500 页；DOCX 最多 100,000 个段落；XLSX 最多 50 个工作表、100,000 个非空单元格。
+- 单份文档最多提取 2,000,000 个字符。超过限制的摄取任务会被标记为永久失败，不会对无效文件进行无意义重试。
+- PDF 保留页码；DOCX 保留标题和段落范围；XLSX 保留工作表名称和行范围；TXT / Markdown 保留行范围及 Markdown 标题。
+- 仅提取可读文本，不执行宏、不运行嵌入脚本、不做 OCR 或图片理解。Excel 公式不主动重算，只读取解析库可见的格式化/缓存值。
+- 第三方解析库只位于 Demo 应用，不进入 RAG Core；Core 只定义稳定的解析接口和来源感知结果模型。

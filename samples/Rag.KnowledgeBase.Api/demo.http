@@ -11,7 +11,7 @@ Content-Type: application/json
   "name": "产品与工程知识库"
 }
 
-### Upload a local text or Markdown file
+### Upload a local TXT, Markdown, PDF, DOCX, or XLSX file
 # Replace the knowledgeBaseId with the ID returned above.
 POST {{baseUrl}}/api/knowledge-bases/{{knowledgeBaseId}}/documents
 Content-Type: multipart/form-data; boundary=rag-demo-boundary
@@ -56,7 +56,7 @@ Content-Type: application/json
 
 
 ### Upload a new version of an existing document
-# Replace documentId and choose a local TXT or Markdown file.
+# Replace documentId and choose a local TXT, Markdown, PDF, DOCX, or XLSX file.
 POST {{baseUrl}}/api/documents/{{documentId}}/versions
 Content-Type: multipart/form-data; boundary=rag-version-boundary
 

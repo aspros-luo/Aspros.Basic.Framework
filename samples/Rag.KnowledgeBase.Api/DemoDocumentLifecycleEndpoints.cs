@@ -43,9 +43,9 @@ public static class DemoDocumentLifecycleEndpoints
         }
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (extension is not ".txt" and not ".md" and not ".markdown")
+        if (!DemoDocumentFormats.TryGetMediaType(extension, out var mediaType))
         {
-            return Results.BadRequest(new { error = "Only .txt, .md, and .markdown files are supported in this demo phase." });
+            return Results.BadRequest(new { error = "Supported formats are .txt, .md, .markdown, .pdf, .docx, and .xlsx." });
         }
 
         var documentExists = await db.Set<Document>()
@@ -111,7 +111,7 @@ public static class DemoDocumentLifecycleEndpoints
                 document.Id,
                 checked(document.CurrentVersionNumber + 1),
                 stored.ContentHash,
-                extension == ".txt" ? "text/plain" : "text/markdown",
+                mediaType,
                 stored.Key,
                 previousVersion.ChunkingProfileVersion);
 

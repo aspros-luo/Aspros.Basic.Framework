@@ -1,3 +1,4 @@
+using Aspros.Base.Framework.RAG.Abstractions;
 using Aspros.Base.Framework.RAG.EntityFrameworkCore;
 using Aspros.Base.Framework.RAG.Hosting;
 using Aspros.Base.Framework.RAG.Models;
@@ -17,6 +18,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<DemoRagDbContext>(options =>
     options.UseSqlite($"Data Source={databasePath}"));
 builder.Services.AddSingleton<DemoDocumentStorage>();
+builder.Services.AddSingleton<IDocumentParser, DemoDocumentParser>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.Configure<DemoAiOptions>(builder.Configuration.GetSection("Ai"));
 builder.Services.AddHttpClient(nameof(DemoAiClient), client =>
@@ -169,9 +171,9 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/documents", async (
     }
 
     var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-    if (extension is not ".txt" and not ".md" and not ".markdown")
+    if (!DemoDocumentFormats.TryGetMediaType(extension, out var mediaType))
     {
-        return Results.BadRequest(new { error = "Only .txt, .md, and .markdown files are supported in this demo phase." });
+        return Results.BadRequest(new { error = "Supported formats are .txt, .md, .markdown, .pdf, .docx, and .xlsx." });
     }
 
     var knowledgeBase = await db.Set<KnowledgeBase>()
@@ -213,7 +215,6 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/documents", async (
             stored.Key,
             stored.ContentHash);
 
-        var mediaType = extension == ".txt" ? "text/plain" : "text/markdown";
         var version = DocumentVersion.Create(
             document.Id,
             1,

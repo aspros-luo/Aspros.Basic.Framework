@@ -21,9 +21,9 @@ public sealed class DemoDocumentStorage
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        if (extension is not ".txt" and not ".md" and not ".markdown")
+        if (!DemoDocumentFormats.TryGetMediaType(extension, out _))
         {
-            throw new ArgumentException("Only .txt, .md, and .markdown files are supported.", nameof(extension));
+            throw new ArgumentException("Supported formats are .txt, .md, .markdown, .pdf, .docx, and .xlsx.", nameof(extension));
         }
 
         await using var buffer = new MemoryStream();
@@ -45,9 +45,14 @@ public sealed class DemoDocumentStorage
         return new StoredDocument(key, hash);
     }
 
-    public Task<string> ReadTextAsync(string key, CancellationToken cancellationToken)
+    public Task<Stream> OpenReadAsync(string key, CancellationToken cancellationToken)
     {
-        return File.ReadAllTextAsync(ResolvePath(key), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        Stream stream = new FileStream(
+            ResolvePath(key), FileMode.Open, FileAccess.Read, FileShare.Read,
+            bufferSize: 64 * 1024,
+            options: FileOptions.Asynchronous | FileOptions.SequentialScan);
+        return Task.FromResult(stream);
     }
 
     public Task DeleteAsync(string key)

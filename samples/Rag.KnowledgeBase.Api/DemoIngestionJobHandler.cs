@@ -9,6 +9,7 @@ namespace Rag.KnowledgeBase.Api;
 public sealed class DemoIngestionJobHandler(
     DemoRagDbContext dbContext,
     DemoDocumentStorage storage,
+    IDocumentParser documentParser,
     DemoAiClient aiClient,
     DemoVectorStore vectorStore,
     EfCoreIndexGenerationActivator<DemoRagDbContext> generationActivator,
@@ -49,8 +50,26 @@ public sealed class DemoIngestionJobHandler(
                 "The ingestion job targets a superseded document version.");
         }
 
-        var text = await storage.ReadTextAsync(version.SourceUri, cancellationToken);
-        var chunks = SplitIntoChunks(text);
+        ParsedDocument parsedDocument;
+        await using (var source = await storage.OpenReadAsync(version.SourceUri, cancellationToken))
+        {
+            try
+            {
+                parsedDocument = await documentParser.ParseAsync(source, version.MediaType, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                throw new IngestionJobPermanentException(
+                    $"Document parsing failed for media type '{version.MediaType}': {exception.Message}",
+                    exception);
+            }
+        }
+
+        var chunks = DemoDocumentChunker.Create(parsedDocument);
         if (chunks.Count == 0)
         {
             throw new IngestionJobPermanentException("The document contains no extractable text.");
@@ -63,7 +82,11 @@ public sealed class DemoIngestionJobHandler(
             .OrderBy(x => x.ChunkIndex)
             .ToListAsync(cancellationToken);
         var chunksAreCurrent = existing.Count == chunks.Count &&
-            existing.Select(x => x.Content).SequenceEqual(chunks, StringComparer.Ordinal);
+            existing.Zip(chunks).All(pair =>
+                string.Equals(pair.First.Content, pair.Second.Content, StringComparison.Ordinal) &&
+                pair.First.PageNumber == pair.Second.PageNumber &&
+                string.Equals(pair.First.SectionTitle, pair.Second.SectionTitle, StringComparison.Ordinal) &&
+                string.Equals(pair.First.SourceLocation, pair.Second.SourceLocation, StringComparison.Ordinal));
 
         if (!chunksAreCurrent)
         {
@@ -72,9 +95,9 @@ public sealed class DemoIngestionJobHandler(
 
             for (var index = 0; index < chunks.Count; index++)
             {
-                var content = chunks[index];
+                var chunk = chunks[index];
                 var contentHash = Convert.ToHexString(
-                    System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(content)));
+                    System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(chunk.Content)));
 
                 dbContext.Add(DocumentChunk.Create(
                     job.TenantId,
@@ -82,9 +105,11 @@ public sealed class DemoIngestionJobHandler(
                     job.DocumentId,
                     version.Id,
                     index,
-                    content,
+                    chunk.Content,
                     contentHash,
-                    sourceLocation: $"chunk:{index + 1}"));
+                    pageNumber: chunk.PageNumber,
+                    sectionTitle: chunk.SectionTitle,
+                    sourceLocation: chunk.SourceLocation ?? $"chunk:{index + 1}"));
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -193,40 +218,4 @@ public sealed class DemoIngestionJobHandler(
             generation.EmbeddingDimension);
     }
 
-    private static List<string> SplitIntoChunks(string source)
-    {
-        var paragraphs = source
-            .Replace("\r\n", "\n", StringComparison.Ordinal)
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        var chunks = new List<string>();
-        var current = new System.Text.StringBuilder();
-
-        foreach (var paragraph in paragraphs)
-        {
-            for (var offset = 0; offset < paragraph.Length; offset += MaxChunkCharacters)
-            {
-                var part = paragraph.Substring(offset, Math.Min(MaxChunkCharacters, paragraph.Length - offset));
-                if (current.Length > 0 && current.Length + Environment.NewLine.Length + part.Length > MaxChunkCharacters)
-                {
-                    chunks.Add(current.ToString());
-                    current.Clear();
-                }
-
-                if (current.Length > 0)
-                {
-                    current.AppendLine();
-                }
-
-                current.Append(part);
-            }
-        }
-
-        if (current.Length > 0)
-        {
-            chunks.Add(current.ToString());
-        }
-
-        return chunks;
-    }
 }
