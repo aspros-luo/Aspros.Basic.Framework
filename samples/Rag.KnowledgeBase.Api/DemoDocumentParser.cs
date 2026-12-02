@@ -95,7 +95,7 @@ public sealed class DemoDocumentParser : IDocumentParser
 
     private static ParsedDocument ParsePdf(Stream content, CancellationToken cancellationToken)
     {
-        using var document = PdfDocument.Open(content);
+        using var document = PdfDocument.Open(new NonClosingStream(content));
         if (document.NumberOfPages > MaxPdfPages)
             throw new InvalidDataException($"PDF exceeds the {MaxPdfPages}-page limit.");
 
@@ -120,7 +120,7 @@ public sealed class DemoDocumentParser : IDocumentParser
     {
         ValidateOpenXmlPackage(content);
         content.Position = 0;
-        using var word = WordprocessingDocument.Open(content, false);
+        using var word = WordprocessingDocument.Open(new NonClosingStream(content), false);
         var body = word.MainDocumentPart?.Document?.Body
             ?? throw new InvalidDataException("The DOCX package does not contain a main document body.");
 
@@ -173,7 +173,7 @@ public sealed class DemoDocumentParser : IDocumentParser
     {
         ValidateOpenXmlPackage(content);
         content.Position = 0;
-        using var workbook = new XLWorkbook(content);
+        using var workbook = new XLWorkbook(new NonClosingStream(content));
         if (workbook.Worksheets.Count > MaxExcelWorksheets)
             throw new InvalidDataException($"XLSX exceeds the {MaxExcelWorksheets}-worksheet limit.");
 
@@ -236,5 +236,28 @@ public sealed class DemoDocumentParser : IDocumentParser
     {
         if (characterCount > MaxExtractedCharacters)
             throw new InvalidDataException($"Extracted document text exceeds the {MaxExtractedCharacters}-character limit.");
+    }
+
+    private sealed class NonClosingStream(Stream inner) : Stream
+    {
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => inner.CanSeek;
+        public override bool CanWrite => inner.CanWrite;
+        public override long Length => inner.Length;
+        public override long Position { get => inner.Position; set => inner.Position = value; }
+        public override void Flush() => inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+        public override int Read(Span<byte> buffer) => inner.Read(buffer);
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            inner.ReadAsync(buffer, cancellationToken);
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            inner.ReadAsync(buffer, offset, count, cancellationToken);
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+        public override void SetLength(long value) => inner.SetLength(value);
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+        public override void Write(ReadOnlySpan<byte> buffer) => inner.Write(buffer);
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
+            inner.WriteAsync(buffer, cancellationToken);
+        protected override void Dispose(bool disposing) { }
     }
 }

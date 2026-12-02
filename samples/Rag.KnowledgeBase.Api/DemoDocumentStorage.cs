@@ -27,16 +27,17 @@ public sealed class DemoDocumentStorage
         }
 
         await using var buffer = new MemoryStream();
-        await source.CopyToAsync(buffer, cancellationToken);
-        if (buffer.Length == 0)
+        var copyBuffer = new byte[64 * 1024];
+        int bytesRead;
+        while ((bytesRead = await source.ReadAsync(copyBuffer, cancellationToken)) > 0)
         {
-            throw new ArgumentException("The uploaded document is empty.", nameof(source));
+            if (buffer.Length + bytesRead > MaxDocumentBytes)
+                throw new ArgumentException("The maximum document size is 10 MB.", nameof(source));
+            await buffer.WriteAsync(copyBuffer.AsMemory(0, bytesRead), cancellationToken);
         }
 
-        if (buffer.Length > MaxDocumentBytes)
-        {
-            throw new ArgumentException("The maximum document size is 10 MB.", nameof(source));
-        }
+        if (buffer.Length == 0)
+            throw new ArgumentException("The uploaded document is empty.", nameof(source));
 
         var key = $"{Guid.NewGuid():N}{extension}";
         var path = ResolvePath(key);

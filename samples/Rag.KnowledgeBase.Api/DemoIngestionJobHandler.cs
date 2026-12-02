@@ -15,8 +15,6 @@ public sealed class DemoIngestionJobHandler(
     EfCoreIndexGenerationActivator<DemoRagDbContext> generationActivator,
     ILogger<DemoIngestionJobHandler> logger) : IIngestionJobHandler
 {
-    private const int MaxChunkCharacters = 1200;
-
     public async Task HandleAsync(IngestionJobLease lease, CancellationToken cancellationToken = default)
     {
         var job = await dbContext.Set<IngestionJob>()
