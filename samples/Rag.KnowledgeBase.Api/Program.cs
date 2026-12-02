@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.Features;
 using Aspros.Base.Framework.RAG.Abstractions;
 using Aspros.Base.Framework.RAG.EntityFrameworkCore;
 using Aspros.Base.Framework.RAG.Hosting;
@@ -13,6 +14,16 @@ var databasePath = Path.GetFullPath(Path.Combine(
     builder.Environment.ContentRootPath,
     builder.Configuration["Database:Path"] ?? "App_Data/rag-demo.db"));
 Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
+
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = DemoDocumentUploadLimits.MaxFileBytes;
+    options.ValueCountLimit = 8;
+    options.KeyLengthLimit = 256;
+    options.ValueLengthLimit = 1024;
+    options.MultipartHeadersCountLimit = 16;
+    options.MultipartHeadersLengthLimit = 16 * 1024;
+});
 
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<DemoRagDbContext>(options =>
