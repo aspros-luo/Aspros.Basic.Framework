@@ -42,7 +42,7 @@ public sealed class DemoDocumentParser : IDocumentParser
     private static async Task<ParsedDocument> ParseTextAsync(Stream content, bool markdown, CancellationToken cancellationToken)
     {
         using var reader = new StreamReader(content,
-            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false),
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
             detectEncodingFromByteOrderMarks: true, bufferSize: 4096, leaveOpen: true);
         var text = await reader.ReadToEndAsync(cancellationToken);
         EnsureTextLimit(text.Length);
