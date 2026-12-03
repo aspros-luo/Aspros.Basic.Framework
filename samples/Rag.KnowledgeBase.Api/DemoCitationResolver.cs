@@ -14,7 +14,7 @@ public static partial class DemoCitationResolver
     [GeneratedRegex(@"(?<=[。！？.!?])\s*|\r?\n+", RegexOptions.CultureInvariant)]
     private static partial Regex SentenceBoundaryPattern();
 
-    [GeneratedRegex(@"^\s*(?:\[来源[^\]]*\]\s*)+$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\s*(?:\[来源\s*\d+\]\s*)+$", RegexOptions.CultureInvariant)]
     private static partial Regex CitationOnlySegmentPattern();
 
     [GeneratedRegex(@"(?m)^[ \t]*\r?\n", RegexOptions.CultureInvariant)]

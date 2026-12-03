@@ -57,7 +57,7 @@ public sealed class DemoCitationResolverTests
         var result = DemoCitationResolver.RemoveInvalidCitationMarkers(
             "有效事实 [来源 1]。无效来源 [来源 8]。\n\n[来源 2]\n[来源 x]",
             sourceCount: 2);
-        Assert.Equal("有效事实 [来源 1]。无效来源 。", result);
+        Assert.Equal("有效事实 [来源 1]。无效来源。", result);
     }
 
     [Fact]

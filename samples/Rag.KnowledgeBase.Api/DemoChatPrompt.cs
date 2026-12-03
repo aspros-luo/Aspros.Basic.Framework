@@ -47,6 +47,6 @@ public static class DemoChatPrompt
                 source.SourceLocation,
                 source.Content
             })
-        });
+        }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     }
 }

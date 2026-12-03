@@ -194,7 +194,6 @@ RAG 包不依赖 Infrastructure，也不要求业务服务使用 Framework 自�
 8. 再次验证活动版本、删除状态和当前 ACL。
 9. 可选 Reranker 排序。
 10. Context Builder 按 Token 预算组装上下文，保留来源位置。
-11. Chat Provider 生成回答。
 11. Chat Provider 返回原始模型输出；不强制固定 JSON 或 Demo 业务协议。
 12. Citation Parser/Validator 校验引用标记与本次来源映射；返回 Answer、Citations、验证诊断和模型/检索元数据。引用可追溯不等于语义蕴含；不得把未授权 Chunk 暴露给模型或客户端。
 

@@ -11,7 +11,7 @@ public sealed class DemoChatPromptTests
     {
         const string businessPrompt = "You are a support assistant. Return a Markdown table.";
         var result = DemoChatPrompt.BuildSystemPrompt(businessPrompt);
-        Assert.StartsWith(businessPrompt, result, StringComparison.Ordinal);
+        Assert.True(result.StartsWith(businessPrompt, StringComparison.Ordinal));
         Assert.Contains("框架安全提示", result);
     }
 

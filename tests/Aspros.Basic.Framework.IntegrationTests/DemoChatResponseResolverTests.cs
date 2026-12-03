@@ -40,7 +40,7 @@ public sealed class DemoChatResponseResolverTests
     {
         const string output = "可读答案 [来源 9]，仍然保留 [来源 x]。";
         var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
-        Assert.Equal("可读答案 ，仍然保留 。", result.Response.Answer);
+        Assert.Equal("可读答案 ，仍然保留。", result.Response.Answer);
         Assert.Empty(result.Response.CitedSourceIndexes);
         Assert.Equal(DemoCitationValidationStatus.ValidWithWarnings, result.Diagnostics.CitationStatus);
         Assert.Equal(2, result.Diagnostics.RejectedCitationMarkerCount);
