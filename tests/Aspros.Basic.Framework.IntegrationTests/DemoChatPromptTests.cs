@@ -20,7 +20,6 @@ public sealed class DemoChatPromptTests
     {
         var result = DemoChatPrompt.BuildSystemPrompt(null);
         Assert.False(string.IsNullOrWhiteSpace(result));
-        Assert.False(string.IsNullOrWhiteSpace(result));
     }
 
     [Fact]

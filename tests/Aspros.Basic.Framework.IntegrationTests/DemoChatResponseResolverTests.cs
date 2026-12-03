@@ -63,7 +63,7 @@ public sealed class DemoChatResponseResolverTests
         var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
         Assert.Equal(output, result.Response.Answer);
         Assert.Equal([1], result.Response.CitedSourceIndexes);
-        Assert.Equal(DemoCitationValidationStatus.Valid, result.Diagnostics.CitationStatus);
+        Assert.Equal(DemoCitationValidationStatus.SyntacticallyValid, result.Diagnostics.CitationStatus);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class DemoChatResponseResolverTests
         var result = DemoChatResponseResolver.ResolveWithDiagnostics("回答 [来源 1]", []);
         Assert.Equal("回答", result.Response.Answer);
         Assert.Empty(result.Response.CitedSourceIndexes);
-        Assert.Equal(DemoCitationValidationStatus.ValidWithWarnings, result.Diagnostics.CitationStatus);
+        Assert.Equal(DemoCitationValidationStatus.SyntacticallyValidWithWarnings, result.Diagnostics.CitationStatus);
     }
 
     [Fact]
