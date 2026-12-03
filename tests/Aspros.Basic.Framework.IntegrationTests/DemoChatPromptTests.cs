@@ -36,6 +36,6 @@ public sealed class DemoChatPromptTests
         Assert.Equal("untrusted-retrieval-context", root.GetProperty("contextType").GetString());
         Assert.Equal("请总结资料", root.GetProperty("question").GetString());
         Assert.Equal(1, root.GetProperty("sources")[0].GetProperty("sourceIndex").GetInt32());
-        Assert.Equal(injectedText, root.GetProperty("sources")[0].GetProperty("Content").GetString());
+        Assert.Equal(injectedText, root.GetProperty("sources")[0].GetProperty("content").GetString());
     }
 }
