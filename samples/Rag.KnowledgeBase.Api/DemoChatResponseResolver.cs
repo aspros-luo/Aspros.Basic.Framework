@@ -27,8 +27,8 @@ public static partial class DemoChatResponseResolver
         var status = originalMarkerCount == 0
             ? DemoCitationValidationStatus.NotPresent
             : rejectedMarkerCount == 0
-                ? DemoCitationValidationStatus.Valid
-                : DemoCitationValidationStatus.ValidWithWarnings;
+                ? DemoCitationValidationStatus.SyntacticallyValid
+                : DemoCitationValidationStatus.SyntacticallyValidWithWarnings;
 
         return new(
             new DemoResolvedChatResponse(answer, citations),
@@ -40,8 +40,8 @@ public enum DemoCitationValidationStatus
 {
     NotApplicable,
     NotPresent,
-    Valid,
-    ValidWithWarnings
+    SyntacticallyValid,
+    SyntacticallyValidWithWarnings
 }
 
 public sealed record DemoResolvedChatResponse(string Answer, IReadOnlyList<int> CitedSourceIndexes);

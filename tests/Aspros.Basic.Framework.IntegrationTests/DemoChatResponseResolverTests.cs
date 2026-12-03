@@ -31,7 +31,7 @@ public sealed class DemoChatResponseResolverTests
         var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
         Assert.Equal(output, result.Response.Answer);
         Assert.Equal([1, 2], result.Response.CitedSourceIndexes);
-        Assert.Equal(DemoCitationValidationStatus.Valid, result.Diagnostics.CitationStatus);
+        Assert.Equal(DemoCitationValidationStatus.SyntacticallyValid, result.Diagnostics.CitationStatus);
         Assert.Equal(0, result.Diagnostics.RejectedCitationMarkerCount);
     }
 
@@ -42,7 +42,7 @@ public sealed class DemoChatResponseResolverTests
         var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
         Assert.Equal("可读答案 ，仍然保留。", result.Response.Answer);
         Assert.Empty(result.Response.CitedSourceIndexes);
-        Assert.Equal(DemoCitationValidationStatus.ValidWithWarnings, result.Diagnostics.CitationStatus);
+        Assert.Equal(DemoCitationValidationStatus.SyntacticallyValidWithWarnings, result.Diagnostics.CitationStatus);
         Assert.Equal(2, result.Diagnostics.RejectedCitationMarkerCount);
     }
 
