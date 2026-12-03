@@ -473,51 +473,47 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
         {
             answer = "知识库中没有检索到足够相关的资料，暂时无法回答。",
             sources = Array.Empty<object>(),
-            citations = Array.Empty<object>()
+            citations = Array.Empty<object>(),
+            citationValidation = new
+            {
+                status = DemoCitationValidationStatus.NotApplicable.ToString(),
+                citationMarkerCount = 0,
+                validCitationMarkerCount = 0,
+                rejectedCitationMarkerCount = 0,
+                semanticEntailmentVerified = false
+            }
         });
     }
 
-    var context = string.Join("\n\n", sources.Select((source, index) =>
-        $"[来源 {index + 1}] 文档：{source.DocumentTitle}；章节：{source.SectionTitle ?? "无"}；页码：{source.PageNumber?.ToString() ?? "无"}；位置：{source.SourceLocation ?? "未知"}\n{source.Content}"));
     var generatedAnswer = await aiClient.CompleteAsync(
-        DemoChatPrompt.SystemPrompt,
-        $"检索资料：\n{context}\n\n用户问题：{request.Question}",
+        DemoChatPrompt.BuildSystemPrompt(request.SystemPrompt),
+        DemoChatPrompt.BuildUserMessage(request.Question, sources),
         cancellationToken);
     var resolution = DemoChatResponseResolver.ResolveWithDiagnostics(generatedAnswer, sources);
     var diagnostics = resolution.Diagnostics;
-    if (!diagnostics.JsonParsed ||
-        diagnostics.RejectedMissingTextCount > 0 ||
-        diagnostics.RejectedMissingEvidenceCount > 0 ||
-        diagnostics.RejectedInvalidEvidenceCount > 0)
+
+    if (diagnostics.RejectedCitationMarkerCount > 0)
     {
         logger.LogWarning(
-            "RAG chat claims: JsonParsed={JsonParsed}, ClaimCount={ClaimCount}, FactClaims={FactClaims}, Abstentions={Abstentions}, AcceptedFacts={AcceptedFacts}, RejectedMissingText={RejectedMissingText}, RejectedMissingEvidence={RejectedMissingEvidence}, RejectedInvalidEvidence={RejectedInvalidEvidence}",
-            diagnostics.JsonParsed,
-            diagnostics.ClaimCount,
-            diagnostics.FactClaimCount,
-            diagnostics.AbstentionClaimCount,
-            diagnostics.AcceptedFactClaimCount,
-            diagnostics.RejectedMissingTextCount,
-            diagnostics.RejectedMissingEvidenceCount,
-            diagnostics.RejectedInvalidEvidenceCount);
+            "RAG chat citation markers: Status={Status}, MarkerCount={MarkerCount}, ValidMarkerCount={ValidMarkerCount}, RejectedMarkerCount={RejectedMarkerCount}",
+            diagnostics.CitationStatus,
+            diagnostics.CitationMarkerCount,
+            diagnostics.ValidCitationMarkerCount,
+            diagnostics.RejectedCitationMarkerCount);
     }
     else
     {
         logger.LogInformation(
-            "RAG chat claims resolved: ClaimCount={ClaimCount}, FactClaims={FactClaims}, Abstentions={Abstentions}, AcceptedFacts={AcceptedFacts}",
-            diagnostics.ClaimCount,
-            diagnostics.FactClaimCount,
-            diagnostics.AbstentionClaimCount,
-            diagnostics.AcceptedFactClaimCount);
+            "RAG chat citation validation: Status={Status}, MarkerCount={MarkerCount}, ValidMarkerCount={ValidMarkerCount}",
+            diagnostics.CitationStatus,
+            diagnostics.CitationMarkerCount,
+            diagnostics.ValidCitationMarkerCount);
     }
 
     var resolved = resolution.Response;
     return Results.Ok(new
     {
-        resolved.Answer,
-        // Sources are the retrieved context supplied to the model. Citations are
-        // generated only after each quoted evidence fragment is found in its referenced
-        // source. This establishes traceability, not semantic entailment.
+        answer = resolved.Answer,
         sources = sources.Select((source, index) => new
         {
             citation = $"[来源 {index + 1}]",
@@ -544,14 +540,21 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
                 source.SourceLocation,
                 source.Content
             };
-        })
+        }),
+        citationValidation = new
+        {
+            status = diagnostics.CitationStatus.ToString(),
+            diagnostics.CitationMarkerCount,
+            diagnostics.ValidCitationMarkerCount,
+            diagnostics.RejectedCitationMarkerCount,
+            semanticEntailmentVerified = false
+        }
     });
 });
-
 app.Run();
 
 public sealed record CreateKnowledgeBaseRequest(string Name);
 public sealed record SearchKnowledgeBaseRequest(string Query, int Take = 5);
-public sealed record ChatKnowledgeBaseRequest(string Question, int Take = 5);
+public sealed record ChatKnowledgeBaseRequest(string Question, int Take = 5, string? SystemPrompt = null);
 
 public partial class Program { }

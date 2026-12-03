@@ -84,7 +84,6 @@ public sealed class DemoAiClient(
         {
             model = endpoint.Model,
             temperature = 0.2,
-            response_format = new { type = "json_object" },
             messages = new[]
             {
                 new { role = "system", content = systemPrompt },

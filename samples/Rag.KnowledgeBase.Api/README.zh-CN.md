@@ -142,10 +142,10 @@ curl -sS -X POST \
 curl -sS -X POST \
   http://127.0.0.1:7280/api/knowledge-bases/<knowledgeBaseId>/chat \
   -H 'Content-Type: application/json' \
-  -d '{"question":"描述一下当前 RAG 的存储架构。","take":5}'
+  -d '{"question":"描述一下当前 RAG 的存储架构。","take":5,"systemPrompt":"请用 Markdown 表格回答，并在有来源支持时标注 [来源 N]。"}'
 ~~~
 
-响应包含模型回答和实际送入上下文的来源 Chunk。Prompt 要求模型只依据检索资料回答；资料不足时应明确说明。
+响应保留模型原始文本，并返回实际送入上下文的来源 Chunk、有效来源编号及引用校验诊断。请求可通过 systemPrompt 提供业务 Prompt；不强制 JSON 或固定答案结构。Demo 默认解析 [来源 N]，只验证编号和本次来源映射，不证明语义蕴含。Prompt 中的安全提示不能代替程序层授权。
 
 ## API
 
