@@ -48,8 +48,8 @@ public sealed class DemoChatResponseResolverTests
 
     [Theory]
     [InlineData("Qdrant stores vector representations and identifiers for semantic retrieval. [来源 1]")]
-    [InlineData("Qdrant stores vector representations and identifiers for semantic retrieval.\\n[来源 1]")]
-    [InlineData("Qdrant stores vector representations and identifiers for semantic retrieval\\n[来源 1]")]
+    [InlineData("Qdrant stores vector representations and identifiers for semantic retrieval.\n[来源 1]")]
+    [InlineData("Qdrant stores vector representations and identifiers for semantic retrieval\n[来源 1]")]
     public void Resolve_AcceptsCitationAfterSentencePunctuationOrOnFollowingLine(string output)
     {
         var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
@@ -64,7 +64,7 @@ public sealed class DemoChatResponseResolverTests
     [Fact]
     public void Resolve_RejectsCitationInSeparateParagraphWithoutDeletingTheAnswer()
     {
-        const string output = "Qdrant stores vector representations.\\n\\n[来源 1]";
+        const string output = "Qdrant stores vector representations.\n\n[来源 1]";
         var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
         Assert.Equal("Qdrant stores vector representations.", result.Response.Answer);
         Assert.Empty(result.Response.CitedSourceIndexes);
