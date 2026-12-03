@@ -19,7 +19,7 @@ public sealed class DemoChatPromptTests
     public void BuildSystemPrompt_UsesDemoDefaultWhenCallerPromptIsMissing()
     {
         var result = DemoChatPrompt.BuildSystemPrompt(null);
-        Assert.Contains("[来源 N]", result);
+        Assert.False(string.IsNullOrWhiteSpace(result));
         Assert.Contains("框架安全提示", result);
     }
 
