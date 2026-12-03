@@ -485,10 +485,31 @@ app.MapPost("/api/knowledge-bases/{knowledgeBaseId:guid}/chat", async (
         });
     }
 
-    var generatedAnswer = await aiClient.CompleteAsync(
-        DemoChatPrompt.BuildSystemPrompt(request.SystemPrompt),
-        DemoChatPrompt.BuildUserMessage(request.Question, sources),
-        cancellationToken);
+    string generatedAnswer;
+    try
+    {
+        generatedAnswer = await aiClient.CompleteAsync(
+            DemoChatPrompt.BuildSystemPrompt(request.SystemPrompt),
+            DemoChatPrompt.BuildUserMessage(request.Question, sources),
+            cancellationToken);
+    }
+    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+    {
+        logger.LogError("RAG chat request timed out while waiting for the configured AI provider.");
+        return Results.Problem(
+            statusCode: StatusCodes.Status504GatewayTimeout,
+            title: "AI provider timed out",
+            detail: "The configured AI provider did not complete the chat request before the server timeout.");
+    }
+    catch (HttpRequestException exception)
+    {
+        logger.LogError(exception, "RAG chat request failed while calling the configured AI provider.");
+        return Results.Problem(
+            statusCode: StatusCodes.Status502BadGateway,
+            title: "AI provider request failed",
+            detail: "The configured AI provider returned an unsuccessful response or could not be reached.");
+    }
+
     var resolution = DemoChatResponseResolver.ResolveWithDiagnostics(generatedAnswer, sources);
     var diagnostics = resolution.Diagnostics;
 
