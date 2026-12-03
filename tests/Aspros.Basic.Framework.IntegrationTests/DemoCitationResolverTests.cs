@@ -29,10 +29,29 @@ public sealed class DemoCitationResolverTests
     }
 
     [Fact]
-    public void Resolve_IgnoresDetachedCitationOnlyLines()
+    public void Resolve_IgnoresDetachedCitationOnlyParagraphs()
     {
         var result = DemoCitationResolver.Resolve("回答正文。\n\n[来源 1]\n[来源 2]", sourceCount: 2);
         Assert.Empty(result);
+    }
+
+    [Theory]
+    [InlineData("回答正文。[来源 1]")]
+    [InlineData("回答正文。 [来源 1]")]
+    [InlineData("回答正文。\n[来源 1]")]
+    [InlineData("回答正文\n[来源 1]")]
+    public void Resolve_AcceptsCitationAfterTextInSameParagraph(string answer)
+    {
+        Assert.Equal([1], DemoCitationResolver.Resolve(answer, sourceCount: 1));
+    }
+
+    [Fact]
+    public void Resolve_AcceptsMultipleCitationLinesInSameParagraphOnlyWhenEachHasTextBeforeIt()
+    {
+        var result = DemoCitationResolver.Resolve(
+            "第一段事实。\n[来源 1]\n第二段事实。\n[来源 2]",
+            sourceCount: 2);
+        Assert.Equal([1, 2], result);
     }
 
     [Fact]
@@ -58,6 +77,13 @@ public sealed class DemoCitationResolverTests
             "有效事实 [来源 1]。无效来源 [来源 8]。\n\n[来源 2]\n[来源 x]",
             sourceCount: 2);
         Assert.Equal("有效事实 [来源 1]。无效来源。", result);
+    }
+
+    [Fact]
+    public void RemoveInvalidCitationMarkers_PreservesValidCitationOnFollowingLine()
+    {
+        const string answer = "Qdrant stores vectors.\n[来源 1]";
+        Assert.Equal(answer, DemoCitationResolver.RemoveInvalidCitationMarkers(answer, sourceCount: 1));
     }
 
     [Fact]
