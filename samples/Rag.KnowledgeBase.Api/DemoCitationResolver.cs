@@ -75,8 +75,7 @@ public static partial class DemoCitationResolver
             }
 
             var paragraphPrefix = answer[paragraphStart..marker.Index];
-            var textWithoutEarlierMarkers = CitationPattern().Replace(paragraphPrefix, string.Empty);
-            if (string.IsNullOrWhiteSpace(textWithoutEarlierMarkers))
+            if (!HasSupportingTextBeforeMarker(paragraphPrefix))
             {
                 continue;
             }
@@ -85,6 +84,29 @@ public static partial class DemoCitationResolver
         }
 
         return citations;
+    }
+
+    private static bool HasSupportingTextBeforeMarker(string paragraphPrefix)
+    {
+        var text = CitationPattern().Replace(paragraphPrefix, string.Empty).TrimEnd();
+        if (text.Length == 0)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> sentenceTerminators = ['。', '！', '？', '.', '!', '?'];
+        var lastTerminator = text.LastIndexOfAny(sentenceTerminators);
+        if (lastTerminator < 0 || !string.IsNullOrWhiteSpace(text[(lastTerminator + 1)..]))
+        {
+            return true;
+        }
+
+        // A marker immediately after sentence punctuation (including on the next line)
+        // belongs to the preceding sentence. Do not let earlier unrelated sentences
+        // make a citation-only paragraph appear attached.
+        var precedingText = text[..lastTerminator];
+        var previousTerminator = precedingText.LastIndexOfAny(sentenceTerminators);
+        return !string.IsNullOrWhiteSpace(precedingText[(previousTerminator + 1)..]);
     }
 
     private readonly record struct CitationMatch(int Index, int Start);
