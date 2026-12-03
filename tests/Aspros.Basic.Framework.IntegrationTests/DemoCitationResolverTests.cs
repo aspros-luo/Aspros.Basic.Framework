@@ -24,7 +24,7 @@ public sealed class DemoCitationResolverTests
     [Fact]
     public void Resolve_IgnoresMalformedAndOutOfRangeMarkers()
     {
-        var result = DemoCitationResolver.Resolve("[来源 0] [来源 x] [来源 4] [来源 1]", sourceCount: 2);
+        var result = DemoCitationResolver.Resolve("事实内容 [来源 0] [来源 x] [来源 4] [来源 1]", sourceCount: 2);
         Assert.Equal([1], result);
     }
 
