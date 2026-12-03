@@ -46,6 +46,34 @@ public sealed class DemoChatResponseResolverTests
         Assert.Equal(2, result.Diagnostics.RejectedCitationMarkerCount);
     }
 
+    [Theory]
+    [InlineData("Qdrant stores vector representations and identifiers for semantic retrieval. [来源 1]")]
+    [InlineData("Qdrant stores vector representations and identifiers for semantic retrieval.\\n[来源 1]")]
+    [InlineData("Qdrant stores vector representations and identifiers for semantic retrieval\\n[来源 1]")]
+    public void Resolve_AcceptsCitationAfterSentencePunctuationOrOnFollowingLine(string output)
+    {
+        var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
+        Assert.Equal(output, result.Response.Answer);
+        Assert.Equal([1], result.Response.CitedSourceIndexes);
+        Assert.Equal(1, result.Diagnostics.CitationMarkerCount);
+        Assert.Equal(1, result.Diagnostics.ValidCitationMarkerCount);
+        Assert.Equal(0, result.Diagnostics.RejectedCitationMarkerCount);
+        Assert.Equal(DemoCitationValidationStatus.SyntacticallyValid, result.Diagnostics.CitationStatus);
+    }
+
+    [Fact]
+    public void Resolve_RejectsCitationInSeparateParagraphWithoutDeletingTheAnswer()
+    {
+        const string output = "Qdrant stores vector representations.\\n\\n[来源 1]";
+        var result = DemoChatResponseResolver.ResolveWithDiagnostics(output, Sources);
+        Assert.Equal("Qdrant stores vector representations.", result.Response.Answer);
+        Assert.Empty(result.Response.CitedSourceIndexes);
+        Assert.Equal(1, result.Diagnostics.CitationMarkerCount);
+        Assert.Equal(0, result.Diagnostics.ValidCitationMarkerCount);
+        Assert.Equal(1, result.Diagnostics.RejectedCitationMarkerCount);
+        Assert.Equal(DemoCitationValidationStatus.SyntacticallyValidWithWarnings, result.Diagnostics.CitationStatus);
+    }
+
     [Fact]
     public void Resolve_AllowsTheSameSourceToBeCitedByMultipleStatements()
     {
