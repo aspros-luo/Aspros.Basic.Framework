@@ -5,9 +5,10 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PACKAGE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/aspros-framework-packages.XXXXXX")"
 NUGET_PACKAGES_DIR="$(mktemp -d "${TMPDIR:-/tmp}/aspros-framework-nuget.XXXXXX")"
 BUILD_DIR="$(mktemp -d "${TMPDIR:-/tmp}/aspros-framework-consumer.XXXXXX")"
-CONSUMER_BUILD_PROPS=(-p:BaseIntermediateOutputPath="$BUILD_DIR/obj/" -p:BaseOutputPath="$BUILD_DIR/bin/")
+CONSUMER_BUILD_PROPS=(-p:BaseIntermediateOutputPath="$BUILD_DIR/obj/" -p:BaseOutputPath="$BUILD_DIR/bin/" -p:FrameworkPackageVersion="$FRAMEWORK_PACKAGE_VERSION")
 CONSUMER_PROJECT="$ROOT_DIR/samples/Framework.Core.Api/Framework.Core.Api.csproj"
 CONSUMER_DLL="$BUILD_DIR/bin/Release/net10.0/Framework.Core.Api.dll"
+FRAMEWORK_PACKAGE_VERSION="${FRAMEWORK_PACKAGE_VERSION:-2.0.0-rc.1}"
 CONSUMER_URL="${PACKAGED_CONSUMER_URL:-http://127.0.0.1:17210}"
 CONSUMER_LOG="$BUILD_DIR/consumer.log"
 CONSUMER_PID=""
@@ -24,19 +25,19 @@ trap cleanup EXIT
 command -v dotnet >/dev/null || { echo "dotnet SDK is required." >&2; exit 1; }
 command -v curl >/dev/null || { echo "curl is required." >&2; exit 1; }
 
-echo "== Pack the five Framework library NuGet artifacts =="
-dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Abstractions/Aspros.Base.Framework.Abstractions.csproj" -c Release -o "$PACKAGE_DIR"
-dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Domain/Aspros.Base.Framework.Domain.csproj" -c Release -o "$PACKAGE_DIR"
-dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Infrastructure/Aspros.Base.Framework.Infrastructure.csproj" -c Release -o "$PACKAGE_DIR"
-dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Algorithms/Aspros.Base.Framework.Algorithms.csproj" -c Release -o "$PACKAGE_DIR"
-dotnet pack "$ROOT_DIR/Aspros.Base.Framework.ClickHouse/Aspros.Base.Framework.ClickHouse.csproj" -c Release -o "$PACKAGE_DIR"
+echo "== Pack the five Framework library NuGet artifacts ($FRAMEWORK_PACKAGE_VERSION) =="
+dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Abstractions/Aspros.Base.Framework.Abstractions.csproj" -c Release -p:Version="$FRAMEWORK_PACKAGE_VERSION" -o "$PACKAGE_DIR"
+dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Domain/Aspros.Base.Framework.Domain.csproj" -c Release -p:Version="$FRAMEWORK_PACKAGE_VERSION" -o "$PACKAGE_DIR"
+dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Infrastructure/Aspros.Base.Framework.Infrastructure.csproj" -c Release -p:Version="$FRAMEWORK_PACKAGE_VERSION" -o "$PACKAGE_DIR"
+dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Algorithms/Aspros.Base.Framework.Algorithms.csproj" -c Release -p:Version="$FRAMEWORK_PACKAGE_VERSION" -o "$PACKAGE_DIR"
+dotnet pack "$ROOT_DIR/Aspros.Base.Framework.ClickHouse/Aspros.Base.Framework.ClickHouse.csproj" -c Release -p:Version="$FRAMEWORK_PACKAGE_VERSION" -o "$PACKAGE_DIR"
 
 for package in \
-  "Aspros.Base.Framework.Abstractions.2.0.0-rc.1.nupkg" \
-  "Aspros.Base.Framework.Domain.2.0.0-rc.1.nupkg" \
-  "Aspros.Base.Framework.Infrastructure.2.0.0-rc.1.nupkg" \
-  "Aspros.Base.Framework.Algorithms.2.0.0-rc.1.nupkg" \
-  "Aspros.Base.Framework.ClickHouse.2.0.0-rc.1.nupkg"; do
+  "Aspros.Base.Framework.Abstractions.${FRAMEWORK_PACKAGE_VERSION}.nupkg" \
+  "Aspros.Base.Framework.Domain.${FRAMEWORK_PACKAGE_VERSION}.nupkg" \
+  "Aspros.Base.Framework.Infrastructure.${FRAMEWORK_PACKAGE_VERSION}.nupkg" \
+  "Aspros.Base.Framework.Algorithms.${FRAMEWORK_PACKAGE_VERSION}.nupkg" \
+  "Aspros.Base.Framework.ClickHouse.${FRAMEWORK_PACKAGE_VERSION}.nupkg"; do
   [[ -s "$PACKAGE_DIR/$package" ]] || {
     echo "Expected package was not produced: $package" >&2
     exit 1
@@ -54,8 +55,8 @@ for package in \
   Aspros.Base.Framework.Infrastructure \
   Aspros.Base.Framework.Algorithms \
   Aspros.Base.Framework.ClickHouse; do
-  if ! grep -q "<PackageReference Include=\"$package\" Version=\"2.0.0-rc.1\"" "$CONSUMER_PROJECT"; then
-    echo "Missing PackageReference for $package 2.0.0-rc.1." >&2
+  if ! grep -q "<PackageReference Include=\"$package\" Version=\"$FRAMEWORK_PACKAGE_VERSION\"" "$CONSUMER_PROJECT"; then
+    echo "Missing PackageReference for $package $FRAMEWORK_PACKAGE_VERSION." >&2
     exit 1
   fi
 done

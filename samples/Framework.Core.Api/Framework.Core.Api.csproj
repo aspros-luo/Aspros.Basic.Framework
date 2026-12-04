@@ -2,16 +2,17 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <FrameworkPackageVersion Condition="'$(FrameworkPackageVersion)' == ''">2.0.0-rc.1</FrameworkPackageVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspros.Base.Framework.Abstractions" Version="2.0.0-rc.1" />
-    <PackageReference Include="Aspros.Base.Framework.Domain" Version="2.0.0-rc.1" />
-    <PackageReference Include="Aspros.Base.Framework.Infrastructure" Version="2.0.0-rc.1" />
-    <PackageReference Include="Aspros.Base.Framework.Algorithms" Version="2.0.0-rc.1" />
-    <PackageReference Include="Aspros.Base.Framework.ClickHouse" Version="2.0.0-rc.1" />
+    <PackageReference Include="Aspros.Base.Framework.Abstractions" Version="$(FrameworkPackageVersion)" />
+    <PackageReference Include="Aspros.Base.Framework.Domain" Version="$(FrameworkPackageVersion)" />
+    <PackageReference Include="Aspros.Base.Framework.Infrastructure" Version="$(FrameworkPackageVersion)" />
+    <PackageReference Include="Aspros.Base.Framework.Algorithms" Version="$(FrameworkPackageVersion)" />
+    <PackageReference Include="Aspros.Base.Framework.ClickHouse" Version="$(FrameworkPackageVersion)" />
   </ItemGroup>
 
 </Project>

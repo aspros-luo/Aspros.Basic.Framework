@@ -271,9 +271,13 @@ Database schema generation follows the standard EF Core Code First path: Entity/
 
 The migration CLI project `Aspros.Basic.Framework.Tools` is retained in the repository but is **not included in the stable 2.0.0 package set**. Its packaging, installation instructions and migration behavior will be documented with its own future release after the migration acceptance scope is completed. Do not install or depend on this tool as part of the 2.0.0 stable release.
 
-For the current Framework library release scope, validate the five library packages from the local package feed with:
+For the current RC, validate the five library packages from the local package feed with:
 
     bash scripts/verify-packaged-consumer.sh
+
+When preparing the stable package, run the same gate with the release version:
+
+    FRAMEWORK_PACKAGE_VERSION=2.0.0 bash scripts/verify-packaged-consumer.sh
 
 See `docs/Database-CodeFirst-Migration-Roadmap.md` and its Chinese counterpart.
 
