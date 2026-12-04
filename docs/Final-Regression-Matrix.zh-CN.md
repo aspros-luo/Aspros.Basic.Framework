@@ -1,6 +1,6 @@
 # Framework 正式发布回归矩阵
 
-本文档是 `2.0.0-rc.1` 当前有效的验收证据矩阵，取代已经退役的 Docker 回归 Runner 命令。当前 Compose 环境用于本地基础设施和示例 API 运行，不承担 xUnit 回归执行职责。
+本文档跟踪 `release/v2.0.0-hardening` 相对于 `2.0.0-rc.1` 基线的最终验收证据，取代已经退役的 Docker 回归 Runner 命令。当前 Compose 环境用于本地基础设施和示例 API 运行，不承担 xUnit 回归执行职责。
 
 ## 发布门槛汇总
 
@@ -15,7 +15,7 @@
 | Dapper 只读契约 | 待收尾分支复验 | 已移除公开的 ExecuteAsync 写入方法；回归测试改为验证 Dapper 在同一 UoW 事务内读取 EF 未提交数据，并验证回滚后数据不存在。 |
 | ClickHouse 端到端写入/读取及 CAP 摄取 | 待最终手动验收 | 已有注册测试；Category 文档提供真实 Binary Insert、查询和 CAP 摄取端点，但本矩阵尚未记录本轮最终执行证据。 |
 | Framework 独立 Generic Host CAP 测试 | 已知缺口 | 显式启用后等待 Subscriber 投递超时，不计为 PASS。 |
-| 独立 NuGet 消费者 | PASS | 六个 RC 包全部打包；五个类库由独立消费者还原并实际调用；CLI 工具安装及启动成功。 |
+| 独立 NuGet 消费者 | 待收尾分支复验 | RC 历史验证覆盖六个候选产物和 CLI 安装；修订后的五类库专用脚本尚未在本分支执行。 |
 | Migration 回归 | 排除 | 按明确发布决策排除，不宣称通过。 |
 
 ## IntegrationTests 结果
