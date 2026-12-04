@@ -159,13 +159,23 @@ public sealed class FrameworkRegressionTests
 
     public static bool CapAvailable =>
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ConnectionStrings__TestDatabase")) &&
-        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TestRabbitMq__Host"));
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TestRabbitMq__HostName")) &&
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TestRabbitMq__UserName")) &&
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TestRabbitMq__Password"));
 
     [Fact(Skip = "MySQL and RabbitMQ are not configured for this test run.", SkipUnless = nameof(CapAvailable), SkipType = typeof(FrameworkRegressionTests))]
     public async Task Cap_RabbitMq_CanPublishAndConsumeWithEfStorage()
     {
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__TestDatabase")!;
-        var rabbitHost = Environment.GetEnvironmentVariable("TestRabbitMq__Host")!;
+        var rabbitHostName = Environment.GetEnvironmentVariable("TestRabbitMq__HostName")!;
+        var rabbitPort = int.TryParse(
+            Environment.GetEnvironmentVariable("TestRabbitMq__Port"),
+            out var configuredPort)
+            ? configuredPort
+            : 5672;
+        var rabbitUserName = Environment.GetEnvironmentVariable("TestRabbitMq__UserName")!;
+        var rabbitPassword = Environment.GetEnvironmentVariable("TestRabbitMq__Password")!;
+        var rabbitVirtualHost = Environment.GetEnvironmentVariable("TestRabbitMq__VirtualHost") ?? "/";
 
         var received = new TaskCompletionSource<string>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -181,7 +191,15 @@ public sealed class FrameworkRegressionTests
                 services.AddSingleton(received);
                 services.AddSingleton<CapRegressionSubscriber>();
                 services.AddFrameworkCap<MySqlTestDbContext>(options =>
-                    options.UseRabbitMQ(rabbitHost));
+                    options.UseRabbitMQ(rabbitMq =>
+                    {
+                        rabbitMq.HostName = rabbitHostName;
+                        rabbitMq.Port = rabbitPort;
+                        rabbitMq.UserName = rabbitUserName;
+                        rabbitMq.Password = rabbitPassword;
+                        rabbitMq.VirtualHost = rabbitVirtualHost;
+                        rabbitMq.PublishConfirms = true;
+                    }));
             })
             .Build();
 
