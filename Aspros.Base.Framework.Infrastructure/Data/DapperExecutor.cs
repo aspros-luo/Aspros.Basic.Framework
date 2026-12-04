@@ -5,13 +5,15 @@ using System.Data;
 namespace Aspros.Base.Framework.Infrastructure;
 
 /// <summary>
-/// Executes explicit SQL through the current UnitOfWork connection.
-/// 使用当前 UnitOfWork 的数据库连接执行显式 SQL。
+/// Executes read queries through the current UnitOfWork connection.
+/// 通过当前 UnitOfWork 的数据库连接执行只读查询。
 ///
 /// <para>
-/// Use this only when normal EF Core/Repository access is not a good fit,
-/// for example complex hand-written SQL or read-model queries.
-/// 仅在普通 EF Core/Repository 不适合时使用，例如复杂手写 SQL 或查询模型。
+/// This API intentionally exposes query operations only. Use EF Core/Repository
+/// and UnitOfWork for business writes. Database credentials should enforce
+/// read-only access when a hard security boundary is required.
+/// 此 API 仅公开查询操作；业务写入应使用 EF Core/Repository 和 UnitOfWork。
+/// 如需强制安全边界，应通过数据库账号权限限制为只读。
 /// </para>
 /// </summary>
 public interface IDapperExecutor : IScoped
@@ -33,15 +35,6 @@ public interface IDapperExecutor : IScoped
         string sql,
         object? parameters = null,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Executes INSERT/UPDATE/DELETE or another command and returns affected rows.
-/// 执行 INSERT/UPDATE/DELETE 等命令并返回受影响的行数。
-/// </summary>
-    Task<int> ExecuteAsync(
-        string sql,
-        object? parameters = null,
-        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -50,8 +43,8 @@ public interface IDapperExecutor : IScoped
 /// 当前 UnitOfWork 的轻量 Dapper 适配器，复用同一个数据库连接/事务。
 ///
 /// <para>
-/// EF remains the default persistence path; this adapter is for explicit SQL/read-model/performance cases.
-/// EF 仍然是默认持久化方案；这个适配器只用于明确需要 SQL、查询模型或性能优化的场景。
+/// EF remains the default persistence path; this adapter is for explicit read-query/read-model/performance cases.
+/// EF 仍然是默认持久化方案；这个适配器只用于明确需要 SQL 查询、查询模型或读取性能优化的场景。
 /// </para>
 /// </summary>
 public sealed class DapperExecutor(IUnitOfWork unitOfWork) : IDapperExecutor
@@ -78,17 +71,6 @@ public sealed class DapperExecutor(IUnitOfWork unitOfWork) : IDapperExecutor
         ArgumentException.ThrowIfNullOrWhiteSpace(sql);
 
         return _unitOfWork.Connection.QuerySingleOrDefaultAsync<T>(
-            CreateCommand(sql, parameters, cancellationToken));
-    }
-
-    public Task<int> ExecuteAsync(
-        string sql,
-        object? parameters = null,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sql);
-
-        return _unitOfWork.Connection.ExecuteAsync(
             CreateCommand(sql, parameters, cancellationToken));
     }
 

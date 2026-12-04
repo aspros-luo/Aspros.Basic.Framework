@@ -291,7 +291,7 @@ public sealed class FrameworkUnitOfWorkRegressionTests
     }
 
     [Fact]
-    public async Task DapperExecutor_UsesUnitOfWorkTransaction()
+    public async Task DapperExecutor_ReadsWithinUnitOfWorkTransaction()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
@@ -317,14 +317,21 @@ public sealed class FrameworkUnitOfWorkRegressionTests
 
         await uow.BeginTransactionAsync();
 
-        await dapper.ExecuteAsync(
-            "INSERT INTO FrameworkRegressionRows (Name) VALUES (@Name)",
-            new { Name = "dapper-rolled-back" });
+        await uow.RegisterNew(new FrameworkRegressionRow
+        {
+            Name = "ef-rolled-back"
+        });
+        await uow.DbContext.SaveChangesAsync();
+
+        var rowsVisibleInsideTransaction = await dapper.QuerySingleOrDefaultAsync<long>(
+            "SELECT COUNT(*) FROM FrameworkRegressionRows WHERE Name = @Name",
+            new { Name = "ef-rolled-back" });
+        Assert.Equal(1, rowsVisibleInsideTransaction);
 
         await uow.RollbackAsync();
 
         await using var observer = new SqliteRegressionDbContext(options);
-        Assert.Equal(0, await observer.Rows.CountAsync(x => x.Name == "dapper-rolled-back"));
+        Assert.Equal(0, await observer.Rows.CountAsync(x => x.Name == "ef-rolled-back"));
     }
 
     [Fact]

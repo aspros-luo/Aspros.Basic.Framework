@@ -10,7 +10,6 @@ CONSUMER_PROJECT="$ROOT_DIR/samples/Framework.Core.Api/Framework.Core.Api.csproj
 CONSUMER_DLL="$BUILD_DIR/bin/Release/net10.0/Framework.Core.Api.dll"
 CONSUMER_URL="${PACKAGED_CONSUMER_URL:-http://127.0.0.1:17210}"
 CONSUMER_LOG="$BUILD_DIR/consumer.log"
-TOOL_PATH="$BUILD_DIR/tools"
 CONSUMER_PID=""
 
 cleanup() {
@@ -25,21 +24,19 @@ trap cleanup EXIT
 command -v dotnet >/dev/null || { echo "dotnet SDK is required." >&2; exit 1; }
 command -v curl >/dev/null || { echo "curl is required." >&2; exit 1; }
 
-echo "== Pack all six release-candidate NuGet artifacts =="
+echo "== Pack the five Framework library NuGet artifacts =="
 dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Abstractions/Aspros.Base.Framework.Abstractions.csproj" -c Release -o "$PACKAGE_DIR"
 dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Domain/Aspros.Base.Framework.Domain.csproj" -c Release -o "$PACKAGE_DIR"
 dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Infrastructure/Aspros.Base.Framework.Infrastructure.csproj" -c Release -o "$PACKAGE_DIR"
 dotnet pack "$ROOT_DIR/Aspros.Base.Framework.Algorithms/Aspros.Base.Framework.Algorithms.csproj" -c Release -o "$PACKAGE_DIR"
 dotnet pack "$ROOT_DIR/Aspros.Base.Framework.ClickHouse/Aspros.Base.Framework.ClickHouse.csproj" -c Release -o "$PACKAGE_DIR"
-dotnet pack "$ROOT_DIR/Aspros.Basic.Framework.Tools/Aspros.Basic.Framework.Tools.csproj" -c Release -o "$PACKAGE_DIR"
 
 for package in \
   "Aspros.Base.Framework.Abstractions.2.0.0-rc.1.nupkg" \
   "Aspros.Base.Framework.Domain.2.0.0-rc.1.nupkg" \
   "Aspros.Base.Framework.Infrastructure.2.0.0-rc.1.nupkg" \
   "Aspros.Base.Framework.Algorithms.2.0.0-rc.1.nupkg" \
-  "Aspros.Base.Framework.ClickHouse.2.0.0-rc.1.nupkg" \
-  "Aspros.Basic.Framework.Tools.2.0.0-rc.1.nupkg"; do
+  "Aspros.Base.Framework.ClickHouse.2.0.0-rc.1.nupkg"; do
   [[ -s "$PACKAGE_DIR/$package" ]] || {
     echo "Expected package was not produced: $package" >&2
     exit 1
@@ -111,19 +108,4 @@ grep -q '"canResolveWorkContext":true' <<<"$framework_response"
 grep -q '"algorithmRank":1' <<<"$framework_response"
 grep -q '"clickHouseAssembly":"Aspros.Base.Framework.ClickHouse"' <<<"$framework_response"
 
-echo "== Install and smoke-test the Aspros CLI tool package =="
-NUGET_PACKAGES="$NUGET_PACKAGES_DIR" dotnet tool install Aspros.Basic.Framework.Tools \
-  --version 2.0.0-rc.1 \
-  --tool-path "$TOOL_PATH" \
-  --add-source "$PACKAGE_DIR" \
-  --add-source "https://api.nuget.org/v3/index.json"
-
-if ! tool_output="$("$TOOL_PATH/aspros" db migration --help 2>&1)"; then
-  printf '%s\n' "$tool_output" >&2
-  echo "The installed CLI did not handle 'aspros db migration --help' successfully." >&2
-  exit 1
-fi
-printf '%s\n' "$tool_output"
-grep -q "Aspros Basic Framework database migration tool" <<<"$tool_output"
-
-echo "== PASS: all six RC packages packed; five libraries restored and exercised by a standalone consumer; CLI tool installed and launched =="
+echo "== PASS: all five Framework library packages packed, restored and exercised by a standalone consumer =="

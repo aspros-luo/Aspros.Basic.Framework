@@ -24,12 +24,14 @@
 
 | 验收项 | 状态 | 证据与边界 |
 |---|---|---|
-| Framework Solution Release 构建 | PASS | 用户已确认 Release 构建成功。 |
-| Category API Release 构建 | PASS | 用户已确认 API 及 ProjectReference 依赖构建成功。 |
-| IntegrationTests | PASS，另有一项明确跳过 | 共 62 项：61 通过、0 失败、1 跳过。 |
+| Framework Solution Release 构建 | 待收尾分支复验 | RC 历史构建通过；Dapper API 调整后重新构建。 |
+| Category API Release 构建 | 待收尾分支复验 | RC 历史构建通过；需基于收尾分支重新构建。 |
+| IntegrationTests | 待收尾分支复验 | RC 历史基线：62 项，61 通过、0 失败、1 跳过；Dapper 事务回归测试已调整。 |
 | Redis / MySQL / Nacos 集成覆盖 | PASS | 已在配置好的本地基础设施环境中实际执行对应测试。 |
 | Category API CAP 业务链路 | PASS | 真实 API 链路验证了事务提交、事务回滚、消息重试、重复投递和幂等收据，使用 RabbitMQ、MySQL 与 CAP EF Storage。 |
-| HTTP resilience 回归 | PASS | 8 项重试、熔断和权限中间件针对性测试通过。 |
+| HTTP resilience 回归 | RC 历史通过 | RC 基线的 8 项重试、熔断和权限中间件针对性测试通过。 |
+| Dapper 只读契约 | 待收尾分支复验 | 已移除公开写入命令；事务回归改为 EF 写入、Dapper 读取。 |
+| ClickHouse 端到端写入/读取及 CAP 摄取 | 待最终手动验收 | Category 已有真实 Smoke 和 CAP 摄取路径文档；提升分支前需保留最终执行证据。 |
 | Framework 独立 Generic Host CAP 回归 | 已知缺口 | 显式启用后等待 Subscriber 投递超时，不计为通过。上面的 Category API 业务验证覆盖实际应用路径，但不能证明所有 Generic Host 注册方式均正常。 |
 | 独立 NuGet 消费者验证 | PASS | 六个 RC 包打包成功；五个类库由独立消费者还原并实际调用；CLI 工具安装及启动成功。 |
 | Migration 回归 | 按发布决策排除 | 本次明确不作为发布门槛；这不代表 Migration 已通过。 |
@@ -45,12 +47,12 @@ bash scripts/verify-packaged-consumer.sh
 ```
 
 脚本会依次：
-1. 以 Release 配置打包全部六个 RC NuGet 产物：五个类库（Abstractions、Domain、Infrastructure、Algorithms、ClickHouse）以及 `Aspros.Basic.Framework.Tools` CLI 工具包。
+1. 以 Release 配置打包稳定版范围内的五个 Framework 类库：Abstractions、Domain、Infrastructure、Algorithms、ClickHouse。Migration CLI 不纳入 2.0.0 稳定版。
 2. 检查 `Framework.Core.Api` 使用的是 `PackageReference`，而不是 `ProjectReference`。
 3. 使用本地刚生成的包和 nuget.org 还原依赖，并使用全新的隔离 NuGet 全局缓存。
 4. 编译独立 API 消费者。
 5. 启动 API，检查 `/health` 和 `/framework`，验证 Framework DI、Algorithms 排序算法调用以及 ClickHouse 包程序集加载。
-6. 将 CLI 工具包安装到临时 tool path，并验证命令入口能输出预期帮助信息。
+6. 本次不打包或安装 Migration CLI；该工具留待后续独立发布验收。
 
 如果默认本地端口被占用，可以指定：
 
@@ -68,13 +70,17 @@ PACKAGED_CONSUMER_URL=http://127.0.0.1:17211 bash scripts/verify-packaged-consum
 4. 只有获得用户明确授权后，才将已验收 RC 提升到 `master`，并创建稳定版 `2.0.0` 发布 / 包发布；不得把 RC 包冒充稳定包发布。
 5. 在发布记录或说明中保留 Generic Host CAP 测试缺口；不得删除断言或把超时改写成 PASS。
 
+## DDD 范围
+
+2.0.0 发布当前实用型 DDD 基础能力。完整 DDD Kernel（包括更完整的 Value Object、领域事件生命周期和类型化领域异常抽象）留待后续版本，不作为 2.0.0 发布门槛。
+
 ## 兼容性说明
 
 公共类型 `BasicEntity.Status` 的枚举已迁移到 `Aspros.Base.Framework.Domain.ValueObjects.EntityStatus`。引用旧根命名空间枚举的消费者需要调整类型引用。.NET 10 是破坏性升级版本线；消费者应将核心 Abstractions、Domain、Infrastructure 三个包成组升级，并使用兼容 EF Core / ASP.NET Core 10 的依赖。Algorithms 和 ClickHouse 是独立可选包，按需引用。
 
 ## 明确排除项
 
-- 本次发布决策排除 Migration 回归。
+- 本次发布决策排除 Migration 回归及 `Aspros.Basic.Framework.Tools` CLI 包。
 - 不整体合并分叉的 DDD / Application Layer 重构。
 - 不在应用启动时自动执行数据库迁移。
 - 不强制引入 CQRS、Event Sourcing 或领域事件。

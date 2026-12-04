@@ -1,6 +1,6 @@
 # Aspros Basic Framework
 
-> **Release candidate:** `2.0.0-rc.1` targeting `.NET 10`. Release evidence includes successful Release builds, host-executed Framework IntegrationTests, Category API CAP validation and standalone NuGet package-consumer validation (five libraries plus the CLI tool). Docker Compose is for infrastructure and sample API runtime, not a test runner. The standalone Framework Generic Host CAP test remains a known gap; Migration is explicitly excluded.
+> **Release candidate:** `2.0.0-rc.1` targeting `.NET 10`. The intended stable 2.0.0 scope contains five Framework libraries; the database migration CLI is explicitly deferred to a later release. Release evidence includes successful Release builds, host-executed Framework IntegrationTests, Category API CAP validation and standalone NuGet package-consumer validation. Docker Compose is for infrastructure and sample API runtime, not a test runner. The standalone Framework Generic Host CAP test remains a known gap; Migration is explicitly excluded.
 
 面向 .NET 10 的轻量级业务基础框架，保持“少而够用”的工程边界。
 
@@ -12,7 +12,7 @@
 
 框架保持“少而够用”：
 
-- Domain 只承载领域模型、仓储契约和最小抽象，不依赖 Infrastructure。
+- Domain 只承载领域模型、仓储契约和最小抽象，不依赖 Infrastructure。2.0.0 提供实用型 DDD 基础能力；完整 DDD Kernel 留待后续版本。
 - Infrastructure 负责 EF Core、Dapper、HTTP、gRPC、缓存、消息和运行时集成。
 - EF Core 作为默认持久化方案；Dapper 用于复杂 SQL、报表和特殊性能场景。
 - UnitOfWork 默认不强制事务；需要多个写操作原子提交时再显式开启事务。
@@ -29,7 +29,7 @@
 | Aspros.Base.Framework.Infrastructure | EF Core、Dapper、UoW、Web API、gRPC、缓存、消息等基础设施 |
 | Aspros.Base.Framework.Algorithms | 通用向量/集合相似度与多路排序融合算法 |
 | Aspros.Base.Framework.ClickHouse | 可选 ClickHouse 客户端与健康检查集成 |
-| Aspros.Basic.Framework.Tools | 数据库迁移 .NET CLI 工具 |
+| Aspros.Basic.Framework.Tools | 数据库迁移 .NET CLI 工具（不纳入 2.0.0 稳定版） |
 
 依赖方向：
 
@@ -54,7 +54,7 @@ Algorithms 与 ClickHouse 是可选的独立能力项目，不加入 Domain / In
 
 ## Dapper
 
-EF Core 仍是默认路径；复杂 SQL 可以直接注入 IDapperExecutor。
+EF Core 仍是默认路径；复杂 SQL 查询可以注入 IDapperExecutor。该接口只公开查询方法，不提供 INSERT / UPDATE / DELETE 命令入口；业务写入通过 EF Core、Repository 和 UnitOfWork 完成。若需要真正的只读安全边界，还应使用只读数据库账号，不能仅依赖 API 方法名称。
 
     public sealed class ReportService(IDapperExecutor dapper)
     {
@@ -269,17 +269,9 @@ Database schema generation follows the standard EF Core Code First path: Entity/
 
 数据库生成遵循标准 EF Core Code First：Entity/Aggregate → 显式 Mapping → DbContext → Migration → SQL。
 
-The optional CLI is packaged as `Aspros.Basic.Framework.Tools`. After the stable package is published, install it with:
+The migration CLI project `Aspros.Basic.Framework.Tools` is retained in the repository but is **not included in the stable 2.0.0 package set**. Its packaging, installation instructions and migration behavior will be documented with its own future release after the migration acceptance scope is completed. Do not install or depend on this tool as part of the 2.0.0 stable release.
 
-    dotnet tool install --global Aspros.Basic.Framework.Tools --version 2.0.0
-
-The CLI delegates migration execution to EF Core. Install the matching EF Core command-line tool as well:
-
-    dotnet tool install --global dotnet-ef --version 10.0.15
-
-The startup project must also provide the EF Core design-time package and a resolvable DbContext. The command supports `aspros db migration --help`, `add`, `script` and guarded `update` operations. `update` requires explicit `--allow-update` and is intended for development/test databases. Production should normally use a reviewed SQL script or migration bundle.
-
-For the current RC, validate packing, installation and command startup from the local package feed with:
+For the current Framework library release scope, validate the five library packages from the local package feed with:
 
     bash scripts/verify-packaged-consumer.sh
 

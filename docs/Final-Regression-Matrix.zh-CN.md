@@ -6,12 +6,14 @@
 
 | 验收项 | 结果 | 说明 |
 |---|---|---|
-| Framework Solution Release 构建 | PASS | 用户已确认 Release 构建成功。 |
-| Category API Release 构建 | PASS | 用户已确认 API 及 ProjectReference 依赖 Release 构建成功。 |
-| IntegrationTests | PASS，另有一项跳过 | 共 62 项：61 通过、0 失败、1 跳过。 |
+| Framework Solution Release 构建 | 待收尾分支复验 | RC 历史构建通过；Dapper API 调整后必须重新构建。 |
+| Category API Release 构建 | 待收尾分支复验 | RC 历史构建通过；需基于收尾分支重新构建。 |
+| IntegrationTests | 待收尾分支复验 | RC 历史基线：62 项，61 通过、0 失败、1 跳过。Dapper 事务回归测试已调整，必须重新执行。 |
 | Redis / MySQL / Nacos 集成测试 | PASS | 已连接本地基础设施并实际执行。 |
 | Category API CAP 业务验证 | PASS | 通过真实 API 使用 RabbitMQ、MySQL 和 CAP EF Storage，验证提交、回滚、重试、重复投递和幂等收据。 |
-| HTTP resilience 针对性回归 | PASS | 8 项针对性测试通过。 |
+| HTTP resilience 针对性回归 | RC 历史通过 | RC 基线的 8 项针对性测试通过；收尾分支最终回归仍需确认。 |
+| Dapper 只读契约 | 待收尾分支复验 | 已移除公开的 ExecuteAsync 写入方法；回归测试改为验证 Dapper 在同一 UoW 事务内读取 EF 未提交数据，并验证回滚后数据不存在。 |
+| ClickHouse 端到端写入/读取及 CAP 摄取 | 待最终手动验收 | 已有注册测试；Category 文档提供真实 Binary Insert、查询和 CAP 摄取端点，但本矩阵尚未记录本轮最终执行证据。 |
 | Framework 独立 Generic Host CAP 测试 | 已知缺口 | 显式启用后等待 Subscriber 投递超时，不计为 PASS。 |
 | 独立 NuGet 消费者 | PASS | 六个 RC 包全部打包；五个类库由独立消费者还原并实际调用；CLI 工具安装及启动成功。 |
 | Migration 回归 | 排除 | 按明确发布决策排除，不宣称通过。 |
@@ -33,7 +35,15 @@ Category API CAP 验证是另一条独立且成功的真实业务路径。结果
 
 ## 独立 NuGet 消费者验收
 
-用户已确认执行 `bash scripts/verify-packaged-consumer.sh` 并完整成功。六个 `2.0.0-rc.1` 包全部打包。独立 `Framework.Core.Api` 从本地包源还原五个类库包并成功构建，启动后 `/health` 与 `/framework` 均返回预期结果；后者验证了 `IWorkContext` DI 解析、Algorithms 调用和 ClickHouse 程序集加载。`Aspros.Basic.Framework.Tools` 成功安装为 .NET Tool，`aspros db migration --help` 正常启动并输出帮助文本。独立包消费者门槛标记为 PASS。
+此前 RC 验收执行过旧版脚本，打包了六个候选产物并安装 CLI；该历史结果不等同于 2.0.0 稳定包验收，因为 CLI 现已明确排除。修订后的 `scripts/verify-packaged-consumer.sh` 只打包并验证五个 Framework 类库（Abstractions、Domain、Infrastructure、Algorithms、ClickHouse）。收尾分支上的新脚本尚未执行，因此最终独立消费者门槛目前为待验收。独立消费者仍会验证 `/health`、`/framework`、Framework DI、Algorithms 调用和 ClickHouse 程序集加载。
+
+## DDD 范围
+
+2.0.0 发布当前实用型 DDD 基础能力（基础实体、聚合根/仓储契约，以及 EF Core / UnitOfWork 集成）。完整 DDD Kernel，包括更完整的 Value Object、领域事件生命周期和类型化领域异常抽象，留待后续版本，不作为 2.0.0 验收要求。
+
+## 2.0.0 稳定包范围
+
+2.0.0 稳定包严格包含五个类库：Abstractions、Domain、Infrastructure、Algorithms 和 ClickHouse。仓库中的 `Aspros.Basic.Framework.Tools` 项目继续保留，但不纳入稳定包。其 Migration 命令不属于 2.0.0 发布承诺，后续需要单独验收和发布。
 
 ## 环境边界
 

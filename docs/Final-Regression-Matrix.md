@@ -6,12 +6,14 @@ This is the active evidence matrix for `2.0.0-rc.1`. It supersedes the retired D
 
 | Gate | Result | Notes |
 |---|---|---|
-| Framework solution Release build | PASS | User-confirmed successful Release build. |
-| Category API Release build | PASS | User-confirmed successful Release build with project references. |
-| IntegrationTests | PASS with one skip | 62 total: 61 passed, 0 failed, 1 skipped. |
+| Framework solution Release build | PENDING HARDENING RERUN | Previous RC build passed; rerun is required after the Dapper API change. |
+| Category API Release build | PENDING HARDENING RERUN | Previous RC build passed; rerun against the hardening branch. |
+| IntegrationTests | PENDING HARDENING RERUN | Previous RC baseline: 62 total, 61 passed, 0 failed, 1 skipped. The Dapper transaction regression was changed and must be rerun. |
 | Redis / MySQL / Nacos integration tests | PASS | Executed against local infrastructure. |
 | Category API CAP business validation | PASS | Commit, rollback, retry, duplicate delivery and idempotent receipt verified through the real API using RabbitMQ, MySQL and CAP EF Storage. |
-| HTTP resilience targeted regression | PASS | Eight targeted tests passed. |
+| HTTP resilience targeted regression | PREVIOUS RC PASS | Eight targeted tests passed on the RC baseline; the hardening branch must retain this result in its final regression run. |
+| Dapper read-only contract | PENDING HARDENING RERUN | The public ExecuteAsync write method was removed; the regression now verifies Dapper reads EF changes inside the shared UoW transaction and rollback removes them. |
+| ClickHouse end-to-end write/read and CAP ingestion | PENDING FINAL MANUAL CHECK | Registration tests exist; Category documents real binary insert/query and CAP ingestion endpoints, but final-run evidence is not yet recorded in this matrix. |
 | Standalone Framework Generic Host CAP test | KNOWN GAP | The opt-in test timed out waiting for subscriber delivery. It is not a PASS. |
 | Packaged NuGet consumer | PASS | All six RC packages packed; five libraries restored and exercised by a standalone consumer; CLI tool installed and launched successfully. |
 | Migration regression | EXCLUDED | Explicitly excluded from this release gate; no PASS is claimed. |
@@ -33,7 +35,15 @@ The Category API CAP validation is a separate and successful real application-pa
 
 ## Packaged consumer validation
 
-User-confirmed execution of `bash scripts/verify-packaged-consumer.sh` completed successfully. All six `2.0.0-rc.1` packages were packed. The standalone `Framework.Core.Api` restored and built using the five library packages from the local feed, then returned healthy responses from `/health` and `/framework`; the latter confirmed `IWorkContext` resolution, Algorithms execution and ClickHouse assembly loading. The `Aspros.Basic.Framework.Tools` package installed successfully as a .NET tool, and `aspros db migration --help` launched and printed its usage. The packaged-consumer gate is PASS.
+The previous RC verification run packed six candidate artifacts and also installed the CLI tool; that historical result is not the stable 2.0.0 package acceptance because the CLI is now explicitly excluded. The revised `scripts/verify-packaged-consumer.sh` packs and validates only the five Framework libraries (Abstractions, Domain, Infrastructure, Algorithms and ClickHouse). This revised script has not yet been executed on the hardening branch, so the final packaged-consumer gate remains PENDING. The standalone consumer still validates `/health`, `/framework`, Framework DI, Algorithms execution and ClickHouse assembly loading.
+
+## DDD scope
+
+The 2.0.0 release provides the current pragmatic DDD foundation (base entities, aggregate/repository contracts and EF Core / UnitOfWork integration). A complete DDD Kernel, including broader Value Object, domain-event lifecycle and typed domain-exception abstractions, is deferred to a later version and is not a 2.0.0 acceptance requirement.
+
+## Stable package scope
+
+The stable 2.0.0 package set contains exactly five libraries: Abstractions, Domain, Infrastructure, Algorithms and ClickHouse. `Aspros.Basic.Framework.Tools` remains in the repository but is excluded from the stable package set. Its Migration commands are not part of the 2.0.0 release promise and require a separate future acceptance and release.
 
 ## Environment boundary
 
