@@ -1,6 +1,6 @@
 # Framework Release Regression Matrix
 
-This is the active evidence matrix for `2.0.0-rc.1`. It supersedes the retired Docker regression-runner instructions. The Compose environment is for local infrastructure and sample API runtime, not an xUnit runner.
+This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1` baseline. It supersedes the retired Docker regression-runner instructions. The Compose environment is for local infrastructure and sample API runtime, not an xUnit runner.
 
 ## Release gate summary
 
@@ -15,7 +15,7 @@ This is the active evidence matrix for `2.0.0-rc.1`. It supersedes the retired D
 | Dapper read-only contract | PENDING HARDENING RERUN | The public ExecuteAsync write method was removed; the regression now verifies Dapper reads EF changes inside the shared UoW transaction and rollback removes them. |
 | ClickHouse end-to-end write/read and CAP ingestion | PENDING FINAL MANUAL CHECK | Registration tests exist; Category documents real binary insert/query and CAP ingestion endpoints, but final-run evidence is not yet recorded in this matrix. |
 | Standalone Framework Generic Host CAP test | KNOWN GAP | The opt-in test timed out waiting for subscriber delivery. It is not a PASS. |
-| Packaged NuGet consumer | PASS | All six RC packages packed; five libraries restored and exercised by a standalone consumer; CLI tool installed and launched successfully. |
+| Packaged NuGet consumer | PENDING HARDENING RERUN | Historical RC verification covered six candidate artifacts and a CLI install; the revised five-library-only script has not yet run on this branch. |
 | Migration regression | EXCLUDED | Explicitly excluded from this release gate; no PASS is claimed. |
 
 ## Integration test detail
