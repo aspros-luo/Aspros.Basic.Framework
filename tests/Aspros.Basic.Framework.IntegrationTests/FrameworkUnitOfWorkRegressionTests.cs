@@ -317,7 +317,7 @@ public sealed class FrameworkUnitOfWorkRegressionTests
 
         await uow.BeginTransactionAsync();
 
-        await uow.RegisterNew(new FrameworkRegressionRow
+        await uow.RegisterNew(new SqliteRegressionRow
         {
             Name = "ef-rolled-back"
         });
