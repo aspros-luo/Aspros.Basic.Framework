@@ -177,6 +177,10 @@ public sealed class FrameworkRegressionTests
         var rabbitPassword = Environment.GetEnvironmentVariable("TestRabbitMq__Password")!;
         var rabbitVirtualHost = Environment.GetEnvironmentVariable("TestRabbitMq__VirtualHost") ?? "/";
 
+        // RabbitMQ retains messages for the CAP consumer group between test runs.
+        // Correlate the subscriber completion with this run's marker so an older
+        // queued message cannot satisfy this test.
+        var marker = $"cap-regression-{Guid.NewGuid():N}";
         var received = new TaskCompletionSource<string>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -189,7 +193,7 @@ public sealed class FrameworkRegressionTests
                     options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 4, 0))));
 
                 services.AddSingleton(received);
-                services.AddSingleton<CapRegressionSubscriber>();
+                services.AddSingleton(new CapRegressionSubscriber(received, marker));
                 services.AddFrameworkCap<MySqlTestDbContext>(options =>
                     options.UseRabbitMQ(rabbitMq =>
                     {
@@ -218,7 +222,6 @@ public sealed class FrameworkRegressionTests
             await using var scope = host.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<MySqlTestDbContext>();
             var publisher = scope.ServiceProvider.GetRequiredService<ICapPublisher>();
-            var marker = $"cap-regression-{Guid.NewGuid():N}";
 
             using (var transaction = db.Database.BeginTransaction(publisher, autoCommit: true))
             {
@@ -450,16 +453,24 @@ internal sealed class MySqlTestRow
 internal sealed class CapRegressionSubscriber : ICapSubscribe
 {
     private readonly TaskCompletionSource<string> _received;
+    private readonly string _expectedMarker;
 
-    public CapRegressionSubscriber(TaskCompletionSource<string> received)
+    public CapRegressionSubscriber(
+        TaskCompletionSource<string> received,
+        string expectedMarker)
     {
         _received = received;
+        _expectedMarker = expectedMarker;
     }
 
     [CapSubscribe("aspros.framework.regression", Group = "framework-regression")]
     public Task ReceiveAsync(string marker)
     {
-        _received.TrySetResult(marker);
+        if (string.Equals(marker, _expectedMarker, StringComparison.Ordinal))
+        {
+            _received.TrySetResult(marker);
+        }
+
         return Task.CompletedTask;
     }
 }
