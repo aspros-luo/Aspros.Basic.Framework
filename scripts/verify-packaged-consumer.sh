@@ -55,8 +55,9 @@ for package in \
   Aspros.Base.Framework.Infrastructure \
   Aspros.Base.Framework.Algorithms \
   Aspros.Base.Framework.ClickHouse; do
-  if ! grep -q "<PackageReference Include=\"$package\" Version=\"$FRAMEWORK_PACKAGE_VERSION\"" "$CONSUMER_PROJECT"; then
-    echo "Missing PackageReference for $package $FRAMEWORK_PACKAGE_VERSION." >&2
+  # The consumer uses an MSBuild property so the same project can verify RC and stable versions.
+  if ! grep -Fq "<PackageReference Include=\"$package\" Version=\"\$(FrameworkPackageVersion)\"" "$CONSUMER_PROJECT"; then
+    echo "Missing PackageReference for $package using FrameworkPackageVersion." >&2
     exit 1
   fi
 done
