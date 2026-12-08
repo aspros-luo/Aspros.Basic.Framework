@@ -12,9 +12,9 @@
 | Redis / MySQL / Nacos 集成测试 | 待重新执行 | 上一次 62 项测试包含 Redis 两项和 Nacos 一项且无跳过；当前源码的完整测试重跑后再保留此结论。 |
 | Category API CAP 业务验证 | PASS | 通过真实 API 使用 RabbitMQ、MySQL 和 CAP EF Storage，验证提交、回滚、重试、重复投递和幂等收据。 |
 | HTTP resilience 针对性回归 | RC 历史通过 | RC 基线的 8 项针对性测试通过；收尾分支最终回归仍需确认。 |
-| Dapper 只读契约 | PASS | 收尾分支完整集成测试 0 失败；Dapper 回归已包含在本轮执行中，验证共享 UoW 内的数据可见性及回滚行为。 |
+| Dapper 只读契约 | 历史通过 / 需重跑 | 上一次完整集成测试已验证共享 UoW 内的数据可见性及回滚；需要在当前源码的完整测试中再次确认。 |
 | ClickHouse CAP 摄取 | PASS | 用户提供的 Category API 验证返回 `passed=true`：重试投递 2 次 / 成功写入 1 次；重复投递 2 次 / 成功写入 2 次；物理行 3 条 / 逻辑事件 ID 2 个（`uniqExact(event_id)`）。该结果验证 CAP 到 ClickHouse 摄取链路，不等同于单独验证所有直接端点。 |
-| Framework 独立 Generic Host CAP 测试 | PASS | 用户提供的独立测试结果：1 项、1 通过、0 失败、0 跳过；最近一次完整集成测试也未跳过该项。 |
+| Framework 独立 Generic Host CAP 测试 | 历史通过 | 用户提供的独立测试结果为 1/1 通过，之前的完整集成测试也未跳过该项。本次加固没有修改 CAP 源码。 |
 | 独立 NuGet 消费者（RC 和稳定版） | 历史通过 / 需重跑 | RC 与稳定版 `2.0.0` 消费者均在本轮 Infrastructure 修改前通过；需要重新打包并对更新后的源码分别执行消费者验证。 |
 | Migration 回归 | 排除 | 按明确发布决策排除，不宣称通过。 |
 
@@ -60,4 +60,4 @@ docker compose -f dev-environment/docker-compose.yml --profile infra --profile a
 
 ## 发布决策
 
-独立 NuGet 消费门槛通过、CAP 测试已知缺口保留在发布记录中，并获得用户明确授权之前，不得提升 RC 到 `master`，也不得发布稳定版 `2.0.0`。Migration 按明确发布决策排除。
+当前源码的构建、完整集成测试、Category API 构建和独立 NuGet 消费门槛全部通过，并获得用户明确授权之前，不得提升 RC 到 `master`，也不得发布稳定版 `2.0.0`。Migration 按明确发布决策排除。
