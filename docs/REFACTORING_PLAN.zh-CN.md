@@ -2,13 +2,13 @@
 
 ## 发布分支与版本
 
-- 发布候选分支：`release/v2.0.0-rc.1`
-- NuGet 候选版本：`2.0.0-rc.1`
+- 当前验收分支：`release/v2.0.0-hardening`
+- 目标稳定包版本：`2.0.0`
 - 目标框架：`net10.0`
 - 所有发布门槛通过并获得用户明确授权前，`master` 保持不变。
 - 本次发布工作不新增、不触发 GitHub Actions。
 
-当前 RC 包含 Framework 核心包、集成基础设施、通用算法 / ClickHouse 能力、Category 参考 API，以及 HTTP resilience 改造。
+当前稳定版准备范围包含五个 Framework 类库、集成基础设施、通用算法 / ClickHouse 能力、Category 参考 API，以及 HTTP resilience 改造。Migration CLI、AI/RAG 和完整 DDD Kernel 均不属于 2.0.0 范围。
 
 ## 必须保持的架构边界
 
@@ -24,16 +24,16 @@
 
 | 验收项 | 状态 | 证据与边界 |
 |---|---|---|
-| Framework Solution Release 构建 | 待收尾分支复验 | RC 历史构建通过；Dapper API 调整后重新构建。 |
-| Category API Release 构建 | 待收尾分支复验 | RC 历史构建通过；需基于收尾分支重新构建。 |
-| IntegrationTests | 待收尾分支复验 | RC 历史基线：62 项，61 通过、0 失败、1 跳过；Dapper 事务回归测试已调整。 |
-| Redis / MySQL / Nacos 集成覆盖 | PASS | 已在配置好的本地基础设施环境中实际执行对应测试。 |
+| Framework Solution Release 构建 | PASS | 用户确认当前 hardening 分支 Release 构建成功。 |
+| Category API Release 构建 | PASS | 用户确认当前 hardening 分支 Category API Release 构建成功。 |
+| IntegrationTests | PASS | 用户确认当前 hardening 分支完整集成测试全部通过；不推测未提供的最新测试数量。 |
+| Redis / MySQL / Nacos 集成覆盖 | PASS | 包含在当前完整集成测试中，用户确认全部通过。 |
 | Category API CAP 业务链路 | PASS | 真实 API 链路验证了事务提交、事务回滚、消息重试、重复投递和幂等收据，使用 RabbitMQ、MySQL 与 CAP EF Storage。 |
-| HTTP resilience 回归 | RC 历史通过 | RC 基线的 8 项重试、熔断和权限中间件针对性测试通过。 |
-| Dapper 只读契约 | 待收尾分支复验 | 已移除公开写入命令；事务回归改为 EF 写入、Dapper 读取。 |
-| ClickHouse 端到端写入/读取及 CAP 摄取 | 待最终手动验收 | Category 已有真实 Smoke 和 CAP 摄取路径文档；提升分支前需保留最终执行证据。 |
-| Framework 独立 Generic Host CAP 回归 | 已知缺口 | 显式启用后等待 Subscriber 投递超时，不计为通过。上面的 Category API 业务验证覆盖实际应用路径，但不能证明所有 Generic Host 注册方式均正常。 |
-| 独立 NuGet 消费者验证 | PASS | 六个 RC 包打包成功；五个类库由独立消费者还原并实际调用；CLI 工具安装及启动成功。 |
+| HTTP resilience 回归 | PASS | 当前完整集成测试通过；此前 8 项定向重试、熔断和权限中间件测试也有通过记录。 |
+| Dapper 只读契约 | PASS | 当前完整集成测试通过；Dapper 对外只提供查询 API，写入由 EF Core / Repository / UoW 承担。 |
+| ClickHouse CAP 摄取 | PASS（限定范围） | 用户提供的 CAP 到 ClickHouse 业务验证通过，覆盖重试和重复投递；不代表所有直接 ClickHouse API 均已单独验证。 |
+| Framework 独立 Generic Host CAP 回归 | PASS | 测试订阅者改为 CAP 可发现的 DI factory 注册后，独立回归测试通过；完整集成测试也通过。 |
+| 稳定版 NuGet 独立消费者 | PASS | 五个 2.0.0 类库包全部打包成功，独立 PackageReference 消费者完成还原、Release 编译、启动及 /health、/framework 验证。 |
 | Migration 回归 | 按发布决策排除 | 本次明确不作为发布门槛；这不代表 Migration 已通过。 |
 
 只有真实执行并成功的命令或业务链路才可以标记为 PASS。静态检查、Docker 容器健康，以及使用 ProjectReference 的示例构建，都不能替代独立 NuGet 包消费验证。
@@ -64,11 +64,11 @@ PACKAGED_CONSUMER_URL=http://127.0.0.1:17211 bash scripts/verify-packaged-consum
 
 ## 发布流程
 
-1. 独立 NuGet 消费者验收已成功；保留用户确认的完整执行输出作为发布证据。
-2. 再次核对 RC 分支 HEAD、用户本地工作区 / 未提交修改、Release 构建、IntegrationTests 摘要和已知缺口。
-3. 确保最终回归矩阵与发布说明中的验收状态一致。
-4. 只有获得用户明确授权后，才将已验收 RC 提升到 `master`，并创建稳定版 `2.0.0` 发布 / 包发布；不得把 RC 包冒充稳定包发布。
-5. 在发布记录或说明中保留 Generic Host CAP 测试缺口；不得删除断言或把超时改写成 PASS。
+1. 当前 hardening 分支的 Framework / Category Release 构建、完整 IntegrationTests 和稳定版五包 NuGet 独立消费者门槛均已由用户确认通过。
+2. 将用户本地未跟踪文件排除在发布提交之外；特别是单独保留 `samples/Rag.KnowledgeBase.Api/`，不得因 AI/RAG 不属于 2.0.0 而误删或纳入本次发布。
+3. 确保中英文最终回归矩阵、README 和发布说明与当前验收证据一致。
+4. 只有获得用户明确授权后，才将已验收 hardening 分支快进提升到 `master`，并创建稳定版 `2.0.0` Release / NuGet 发布。
+5. Migration 回归 / CLI、AI/RAG 和完整 DDD Kernel 均明确排除，不得写成已通过或已交付。
 
 ## DDD 范围
 
