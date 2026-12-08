@@ -8,8 +8,8 @@
 |---|---|---|
 | Framework Solution Release 构建 | 待验收 | 尚无收尾分支最终 Release 构建结果。 |
 | Category API Release 构建 | 待验收 | 尚无收尾分支最终 Release 构建结果。 |
-| IntegrationTests | 部分通过 | 最近一次用户提供结果：62 项，59 通过、0 失败、3 跳过。跳过项为 Redis 两项和 Nacos 服务发现一项。 |
-| Redis / MySQL / Nacos 集成测试 | 部分完成 | MySQL 相关测试已执行；最近一轮因未配置对应测试连接参数，Redis 两项和 Nacos 一项被跳过，尚不能标记通过。 |
+| IntegrationTests | PASS | 最近一次用户提供结果：62 项全部通过，0 失败、0 跳过，耗时 10.456 秒。 |
+| Redis / MySQL / Nacos 集成测试 | PASS | 本轮完整 62 项测试包含 Redis 两项和 Nacos 服务发现一项，全部实际执行且无跳过。 |
 | Category API CAP 业务验证 | PASS | 通过真实 API 使用 RabbitMQ、MySQL 和 CAP EF Storage，验证提交、回滚、重试、重复投递和幂等收据。 |
 | HTTP resilience 针对性回归 | RC 历史通过 | RC 基线的 8 项针对性测试通过；收尾分支最终回归仍需确认。 |
 | Dapper 只读契约 | PASS | 收尾分支完整集成测试 0 失败；Dapper 回归已包含在本轮执行中，验证共享 UoW 内的数据可见性及回滚行为。 |
@@ -25,11 +25,12 @@
 ```text
 总计：62
 失败：0
-成功：59
-跳过：3
+成功：62
+跳过：0
+耗时：10.456 秒
 ```
 
-三项跳过分别为 `Redis_DistributedCache_CanRoundTrip_WhenRedisIsAvailable`、`RedisDistributedCache_CanWriteAndReadWhenRedisIsAvailable` 和 `Nacos_ServiceDiscovery_CanRegisterAndResolveHealthyInstance`。独立 Generic Host CAP 测试在该轮没有被跳过；用户另行提供的独立执行结果也为 1 项、1 通过、0 失败、0 跳过。必须配置 `ConnectionStrings__TestRedis` 和 `TestNacos__Address` 后重新执行，才能将 Redis/Nacos 集成标记为通过。
+Redis 两项、Nacos 服务发现一项以及独立 Generic Host CAP 测试均在本轮实际执行，没有跳过。此前 Redis/Nacos 的测试覆盖缺口已由本轮结果关闭。
 
 Category API CAP 到 ClickHouse 验证是另一条成功的真实业务链路。用户提供的状态响应为 `completed=true`、`passed=true`，重试投递 2 次 / 成功写入 1 次，重复投递 2 次 / 成功写入 2 次，物理行 3 条、逻辑事件 ID 2 个（`uniqExact(event_id)`）。这证明 CAP 到 ClickHouse 的摄取链路和事件级逻辑计数，不代表所有直接 ClickHouse API 路径都已单独验证。
 
