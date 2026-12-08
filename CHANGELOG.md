@@ -5,7 +5,8 @@
 - The isolated Framework Generic Host CAP regression passed after registering the test subscriber through a DI factory, which CAP can discover. No production CAP code or timeout was changed for this fix.
 - User ran `FRAMEWORK_PACKAGE_VERSION=2.0.0 bash scripts/verify-packaged-consumer.sh`; all five stable library packages packed, restored and built in a standalone PackageReference consumer, which started and passed the `/health` and `/framework` checks.
 - Updated the English and Chinese release regression matrices to reflect current evidence and to retain explicit exclusions: Migration CLI/regression, AI/RAG and complete DDD Kernel.
-- This records release-gate completion only. Promotion to `master` and NuGet publication still require explicit user authorization.
+- The accepted hardening source was subsequently promoted to `master` at `da406fc0975afd0e328ce31d143513f57f280f3d` by fast-forward; the previous AI Dashboard master history remains preserved at `archive/master-dashboard-2026-11-23`.
+- GitHub Release creation and NuGet.org publication are tracked as the remaining distribution steps. The five-package consumer gate verifies package buildability, not publication to NuGet.org.
 
 ## 2026-11-26 — Official HTTP resilience migration
 
