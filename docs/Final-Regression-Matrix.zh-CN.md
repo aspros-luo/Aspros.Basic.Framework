@@ -1,63 +1,64 @@
 # Framework 正式发布回归矩阵
 
-本文档跟踪 `release/v2.0.0-hardening` 相对于 `2.0.0-rc.1` 基线的最终验收证据，取代已经退役的 Docker 回归 Runner 命令。当前 Compose 环境用于本地基础设施和示例 API 运行，不承担 xUnit 回归执行职责。
+本文档记录 `release/v2.0.0-hardening` 在 2.0.0 稳定版发布前的最终验收证据。当前 Compose 环境只负责本地基础设施和示例 API，不承担 xUnit 回归执行职责。
 
 ## 发布门槛汇总
 
 | 验收项 | 结果 | 说明 |
 |---|---|---|
-| Framework Solution Release 构建 | 待重新验证 | 上一次构建成功但有 41 条警告。现已提交 RSA 必需值校验、查询字符串 Nullable 注解修正和 EF Core 10 命名过滤器保留修正；必须重新构建确认编译及警告变化。 |
-| Category API Release 构建 | 待重新验证 | 上一次 Category API Release 构建成功并生成 Release 程序集；Framework 源码变更后需要重新执行。 |
-| IntegrationTests | 待重新执行 | 上一次用户提供结果为 62/62 全部通过、无跳过。此后新增了 4 项针对性加固回归测试，需要在当前分支重新执行完整测试。 |
-| Redis / MySQL / Nacos 集成测试 | 待重新执行 | 上一次 62 项测试包含 Redis 两项和 Nacos 一项且无跳过；当前源码的完整测试重跑后再保留此结论。 |
-| Category API CAP 业务验证 | PASS | 通过真实 API 使用 RabbitMQ、MySQL 和 CAP EF Storage，验证提交、回滚、重试、重复投递和幂等收据。 |
-| HTTP resilience 针对性回归 | RC 历史通过 | RC 基线的 8 项针对性测试通过；收尾分支最终回归仍需确认。 |
-| Dapper 只读契约 | 历史通过 / 需重跑 | 上一次完整集成测试已验证共享 UoW 内的数据可见性及回滚；需要在当前源码的完整测试中再次确认。 |
-| ClickHouse CAP 摄取 | PASS | 用户提供的 Category API 验证返回 `passed=true`：重试投递 2 次 / 成功写入 1 次；重复投递 2 次 / 成功写入 2 次；物理行 3 条 / 逻辑事件 ID 2 个（`uniqExact(event_id)`）。该结果验证 CAP 到 ClickHouse 摄取链路，不等同于单独验证所有直接端点。 |
-| Framework 独立 Generic Host CAP 测试 | 历史通过 | 用户提供的独立测试结果为 1/1 通过，之前的完整集成测试也未跳过该项。本次加固没有修改 CAP 源码。 |
-| 独立 NuGet 消费者（RC 和稳定版） | 历史通过 / 需重跑 | RC 与稳定版 `2.0.0` 消费者均在本轮 Infrastructure 修改前通过；需要重新打包并对更新后的源码分别执行消费者验证。 |
-| Migration 回归 | 排除 | 按明确发布决策排除，不宣称通过。 |
+| Framework Solution Release 构建 | PASS | 用户已在当前 hardening 分支完成 Release 构建，构建成功。 |
+| Category API Release 构建 | PASS | 用户已在当前 hardening 分支完成 Category API Release 构建，构建成功。 |
+| IntegrationTests 完整回归 | PASS | 用户确认当前分支完整集成测试全部通过；本记录不补写未在最终确认中提供的测试总数。 |
+| Redis / MySQL / Nacos 集成测试 | PASS | 包含在当前完整集成测试验收中，用户确认全部通过。 |
+| CAP 独立 Generic Host 回归 | PASS | 修正订阅者 DI 注册方式后，独立 CAP 回归测试通过；完整集成测试也通过。 |
+| HTTP resilience 回归 | PASS | 当前完整集成测试通过；此前 8 项定向 resilience 回归亦有通过记录。 |
+| Dapper 只读契约与 UoW 事务回归 | PASS | 当前完整集成测试通过；Dapper 对外仅提供查询 API，写入仍走 EF Core / Repository / UoW。 |
+| Category API CAP 业务验证 | PASS | 真实 API 验证 CAP、RabbitMQ、MySQL、提交/回滚、重试、重复投递及幂等收据。 |
+| ClickHouse CAP 摄取 | PASS（限定范围） | 用户提供的状态为 `passed=true`：重试投递 2 次 / 成功写入 1 次；重复投递 2 次 / 成功写入 2 次；物理行 3 条 / 逻辑事件 ID 2 个（`uniqExact(event_id)`）。证明 CAP 到 ClickHouse 摄取链路，不代表所有直接 ClickHouse API 路径均已单独验证。 |
+| 稳定版 NuGet 独立消费者 | PASS | 五个 2.0.0 类库包均成功打包；独立消费者通过 NuGet 还原、Release 编译、启动，并验证 `/health` 与 `/framework`。 |
+| Migration 回归 / CLI | 排除 | 按明确发布决策排除，不宣称通过；Tools CLI 不属于 2.0.0 稳定包。 |
 
-## IntegrationTests 结果
+## 完整集成测试
 
-最近一次（本轮加固修改之前）用户提供的完整 Release 集成测试结果：
+用户已确认当前 hardening 分支的完整集成测试全部通过。早期 62/62、0 跳过的结果属于上一轮基线；由于本轮新增了回归覆盖，本矩阵不把旧测试数量冒充为最新运行数量。
 
-```text
-总计：62
-失败：0
-成功：62
-跳过：0
-耗时：10.456 秒
-```
-
-Redis 两项、Nacos 服务发现一项以及独立 Generic Host CAP 测试均在本轮实际执行，没有跳过。此前 Redis/Nacos 的测试覆盖缺口已由本轮结果关闭。
-
-Category API CAP 到 ClickHouse 验证是另一条成功的真实业务链路。用户提供的状态响应为 `completed=true`、`passed=true`，重试投递 2 次 / 成功写入 1 次，重复投递 2 次 / 成功写入 2 次，物理行 3 条、逻辑事件 ID 2 个（`uniqExact(event_id)`）。这证明 CAP 到 ClickHouse 的摄取链路和事件级逻辑计数，不代表所有直接 ClickHouse API 路径都已单独验证。
+CAP 独立 Generic Host 测试此前因订阅者以 DI instance 方式注册而未被 CAP 消费者发现。现已改为 DI factory 注册，CAP 可以发现订阅者，独立测试通过。该修复只调整测试订阅者注册方式，没有修改 Framework CAP 生产代码，也没有通过放宽超时来掩盖问题。
 
 ## 独立 NuGet 消费者验收
 
-此前用户提供的验证已将五个 Framework 类库打包为 `2.0.0-rc.1`，完成独立消费者 Restore、Build、启动，并通过 `/health`、`/framework` 检查；另一次明确使用 `FRAMEWORK_PACKAGE_VERSION=2.0.0` 的稳定版消费者也通过。两项结果均早于最新 Infrastructure 加固修改，因此发布前必须重新打包并重跑 RC 与稳定版消费者门槛。
-
-## DDD 范围
-
-2.0.0 发布当前实用型 DDD 基础能力（基础实体、聚合根/仓储契约，以及 EF Core / UnitOfWork 集成）。完整 DDD Kernel，包括更完整的 Value Object、领域事件生命周期和类型化领域异常抽象，留待后续版本，不作为 2.0.0 验收要求。
-
-## 2.0.0 稳定包范围
-
-2.0.0 稳定包严格包含五个类库：Abstractions、Domain、Infrastructure、Algorithms 和 ClickHouse。仓库中的 `Aspros.Basic.Framework.Tools` 项目继续保留，但不纳入稳定包。其 Migration 命令不属于 2.0.0 发布承诺，后续需要单独验收和发布。
-
-## 环境边界
-
-只有在需要时才启动本地基础设施和示例 API：
+用户在当前 hardening 分支执行：
 
 ```bash
-docker compose -f dev-environment/docker-compose.yml --profile infra --profile api up -d --build
+FRAMEWORK_PACKAGE_VERSION=2.0.0 bash scripts/verify-packaged-consumer.sh
 ```
 
-当前 Compose profile 不替代 IntegrationTests 项目。旧的 `framework-test`、`provider-test`、`migration-test`、`full-regression` 服务以及旧包消费者 Runner 已有意从当前 Compose 环境移除，不应再使用它们的旧命令。
+验收结果：
 
-容器健康只证明进程及其健康检查端点可响应；API smoke request 只证明实际调用覆盖的路径。启动 MySQL、Redis、RabbitMQ、ClickHouse 或 Nacos，本身不代表 Framework 集成验证通过。
+- Abstractions、Domain、Infrastructure、Algorithms、ClickHouse 五个稳定版 `2.0.0` 包全部成功打包。
+- 独立消费者使用 NuGet `PackageReference`，没有通过 `ProjectReference` 绕过包边界。
+- 独立消费者 Restore、Release Build 和启动全部成功。
+- `/health` 返回 `status=ok`，框架标识为 `Aspros.Basic.Framework`。
+- `/framework` 成功解析 `WorkContext`，算法验证返回 `algorithmRank=1`，并成功加载 ClickHouse 程序集。
+
+该结果验证五个稳定包可以被独立 .NET 10 应用消费。Migration CLI 不在脚本打包范围内，也不属于本次稳定版交付。
+
+## DDD 与稳定包范围
+
+2.0.0 提供实用型 DDD 基础能力：基础实体、聚合根/仓储契约，以及 EF Core / UnitOfWork 集成。完整 DDD Kernel、更完整的 Value Object、领域事件生命周期和类型化领域异常抽象留待后续版本。
+
+稳定包严格包含五个类库：Abstractions、Domain、Infrastructure、Algorithms 和 ClickHouse。仓库中的 `Aspros.Basic.Framework.Tools` 保留，但不纳入 2.0.0 稳定包。
+
+## 明确未纳入本次验收的内容
+
+- Migration CLI 与数据库迁移回归。
+- AI/RAG 功能。
+- 完整 DDD Kernel。
+- 对所有 ClickHouse 直接读写端点的独立端到端覆盖。
+
+这些项目不应被描述为本次发布已验收的能力。
 
 ## 发布决策
 
-当前源码的构建、完整集成测试、Category API 构建和独立 NuGet 消费门槛全部通过，并获得用户明确授权之前，不得提升 RC 到 `master`，也不得发布稳定版 `2.0.0`。Migration 按明确发布决策排除。
+当前 hardening 分支的 Framework / Category Release 构建、完整集成测试和稳定版五包独立消费者门槛均已由用户确认通过。发布范围和已知排除项如上。
+
+**是否将该分支提升到 `master`、创建稳定版 GitHub Release 或向 NuGet 发布，仍须等待用户明确授权。**
