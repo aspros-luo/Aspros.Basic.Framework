@@ -24,16 +24,16 @@ The RC includes the Framework packages, integration infrastructure, generic algo
 
 | Gate | Status | Evidence / boundary |
 |---|---|---|
-| Framework solution Release build | PENDING HARDENING RERUN | Previous RC build passed; rerun after the Dapper API change. |
-| Category API Release build | PENDING HARDENING RERUN | Previous RC build passed; rerun on the hardening branch. |
-| IntegrationTests | PENDING HARDENING RERUN | Previous RC baseline: 62 total, 61 passed, 0 failed, 1 skipped; Dapper transaction regression changed. |
-| Redis / MySQL / Nacos integration coverage | PASS | The corresponding tests ran in the configured local infrastructure environment. |
+| Framework solution Release build | PASS | User-confirmed successful Release build on the current hardening branch. |
+| Category API Release build | PASS | User-confirmed successful Category API Release build on the current hardening branch. |
+| IntegrationTests | PASS | User-confirmed full integration-test suite passed on the current hardening branch; no unprovided test count is inferred here. |
+| Redis / MySQL / Nacos integration coverage | PASS | Included in the current full integration-test run, which the user confirmed passed. |
 | Category API CAP business flow | PASS | Real API flow verified commit, rollback, retry, duplicate delivery and idempotent receipt behavior using RabbitMQ, MySQL and CAP EF Storage. |
-| HTTP resilience regression | PREVIOUS RC PASS | Eight targeted retry, circuit-breaker and permission-middleware tests passed on the RC baseline. |
-| Dapper read-only contract | PENDING HARDENING RERUN | The public write command was removed; its transaction regression now uses EF for writes and Dapper for reads. |
-| ClickHouse end-to-end write/read and CAP ingestion | PENDING FINAL MANUAL CHECK | Category documents the real smoke and CAP ingestion paths; retain final execution evidence before promotion. |
-| Standalone Framework Generic Host CAP regression | KNOWN GAP | The opt-in test timed out while awaiting subscriber delivery. It is not counted as passed. The Category API business flow above validates its actual application path but does not prove every Generic Host registration shape. |
-| Packaged NuGet consumer | PASS | All six RC packages packed; five libraries restored and exercised by a standalone consumer; CLI tool installed and launched successfully. |
+| HTTP resilience regression | PASS | Current full integration suite passed; eight focused retry, circuit-breaker and permission-middleware tests also have prior passing evidence. |
+| Dapper read-only contract | PASS | Current full integration suite passed; Dapper exposes query APIs only, with writes remaining on EF / Repository / UnitOfWork. |
+| ClickHouse CAP ingestion | PASS (SCOPED) | User-provided business validation confirmed CAP-to-ClickHouse ingestion, retry and duplicate delivery. This does not claim every direct ClickHouse endpoint was independently tested. |
+| Standalone Framework Generic Host CAP regression | PASS | The subscriber now uses a DI factory registration discoverable by CAP; the isolated regression passed and the full suite passed. |
+| Packaged NuGet consumer | PASS | All five stable 2.0.0 libraries packed, restored and exercised by the standalone PackageReference consumer. The Migration CLI is excluded. |
 | Migration regression | EXCLUDED BY RELEASE DECISION | Deliberately excluded from this release gate; this is not a claim that migration behavior passed. |
 
 A PASS means the command or business flow actually ran and succeeded. Static inspection, a Docker container being healthy, or a ProjectReference sample build is not a substitute for the packaged-consumer gate.
@@ -64,10 +64,10 @@ The script requires the .NET 10 SDK, curl and access to nuget.org for third-part
 
 ## Release procedure
 
-1. Packaged-consumer gate completed successfully; retain its user-confirmed output as release evidence.
-2. Re-check the RC branch head, working tree / user-local changes, Release builds, IntegrationTests summary and known gaps.
+1. The current hardening branch has user-confirmed passing Framework and Category Release builds, full IntegrationTests, and the stable five-package NuGet consumer gate.
+2. Keep user-local untracked files out of the release commit. In particular, preserve the untracked `samples/Rag.KnowledgeBase.Api/` directory separately; AI/RAG is outside 2.0.0 and must not be silently deleted or included.
 3. Review the final regression matrix and release notes for consistency with the evidence above.
-4. Only after explicit user approval, promote the accepted RC to `master` and create the stable `2.0.0` release / package publication. Do not publish the RC packages as stable.
+4. Only after explicit user approval, promote the accepted hardening branch to `master` and create the stable `2.0.0` release / package publication. Do not publish before approval.
 5. Keep the known Generic Host CAP test gap visible in release notes or the release record; do not delete its assertion or relabel its timeout as PASS.
 
 ## DDD scope
