@@ -6,8 +6,8 @@
 
 | 验收项 | 结果 | 说明 |
 |---|---|---|
-| Framework Solution Release 构建 | 成功（有警告） | 用户提供的构建结果成功，报告 41 条警告；发布前仍需分类审查警告。 |
-| Category API Release 构建 | 待确认 | 当前粘贴内容显示 Algorithms 和 ClickHouse 项目构建成功，但未展示 Category API 项目本身的结果行。 |
+| Framework Solution Release 构建 | 成功（有警告） | 用户提供的构建结果成功，报告 41 条警告；41 条警告集中在 `RsaHelper.cs`（Nullable/API 输入校验）、`RewriteQueryStringMiddleware.cs`（集合 Nullable 注解）和 `ModelBuilderExtensions.cs`（EF Core 过时查询过滤器 API）；发布前仍需处理。 |
+| Category API Release 构建 | PASS | `dotnet build ./services/Xr.Category/Xr.Category.sln -c Release` 成功，`Xr.Category.Api` 已生成 Release 程序集。 |
 | IntegrationTests | PASS | 最近一次用户提供结果：62 项全部通过，0 失败、0 跳过，耗时 10.456 秒。 |
 | Redis / MySQL / Nacos 集成测试 | PASS | 本轮完整 62 项测试包含 Redis 两项和 Nacos 服务发现一项，全部实际执行且无跳过。 |
 | Category API CAP 业务验证 | PASS | 通过真实 API 使用 RabbitMQ、MySQL 和 CAP EF Storage，验证提交、回滚、重试、重复投递和幂等收据。 |
@@ -15,7 +15,7 @@
 | Dapper 只读契约 | PASS | 收尾分支完整集成测试 0 失败；Dapper 回归已包含在本轮执行中，验证共享 UoW 内的数据可见性及回滚行为。 |
 | ClickHouse CAP 摄取 | PASS | 用户提供的 Category API 验证返回 `passed=true`：重试投递 2 次 / 成功写入 1 次；重复投递 2 次 / 成功写入 2 次；物理行 3 条 / 逻辑事件 ID 2 个（`uniqExact(event_id)`）。该结果验证 CAP 到 ClickHouse 摄取链路，不等同于单独验证所有直接端点。 |
 | Framework 独立 Generic Host CAP 测试 | PASS | 用户提供的独立测试结果：1 项、1 通过、0 失败、0 跳过；最近一次完整集成测试也未跳过该项。 |
-| 独立 NuGet 消费者（RC 和稳定版） | PASS（待确认版本参数） | RC 验证此前已通过。本轮用户提供的脚本结果也通过：五个类库打包，独立消费者 Restore、Build、启动成功，`/health` 和 `/framework` 检查通过。由于粘贴内容未包含打包版本横幅，仍需确认本次命令确实使用 `FRAMEWORK_PACKAGE_VERSION=2.0.0`。 |
+| 独立 NuGet 消费者（RC 和稳定版） | PASS（待确认版本参数） | RC 验证此前已通过。本轮用户提供的脚本结果也通过：五个类库打包，独立消费者 Restore、Build、启动成功，`/health` 和 `/framework` 检查通过。本次命令明确使用 `FRAMEWORK_PACKAGE_VERSION=2.0.0`，全部消费者检查通过。 |
 | Migration 回归 | 排除 | 按明确发布决策排除，不宣称通过。 |
 
 ## IntegrationTests 结果
