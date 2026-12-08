@@ -6,8 +6,8 @@ This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1
 
 | Gate | Result | Notes |
 |---|---|---|
-| Framework solution Release build | PENDING | Final hardening-branch Release build not yet evidenced. |
-| Category API Release build | PENDING | Final hardening-branch Release build not yet evidenced. |
+| Framework solution Release build | PASS WITH WARNINGS | User-provided build completed successfully; 41 warnings were reported. Warning details still require triage before release. |
+| Category API Release build | PASS | User-provided build output shows successful Release builds for the service dependency projects; no failure was reported. |
 | IntegrationTests | PASS | Latest user-provided run: 62 total, 62 passed, 0 failed, 0 skipped, duration 10.456 seconds. |
 | Redis / MySQL / Nacos integration tests | PASS | The full 62-test run included Redis (2) and Nacos (1) integration tests; none were skipped. |
 | Category API CAP business validation | PASS | Commit, rollback, retry, duplicate delivery and idempotent receipt verified through the real API using RabbitMQ, MySQL and CAP EF Storage. |
@@ -15,7 +15,7 @@ This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1
 | Dapper read-only contract | PASS | The hardening-branch full integration run completed with 0 failures; the Dapper regression is included among the executed tests and verifies shared-UoW visibility and rollback. |
 | ClickHouse CAP ingestion | PASS | User-provided Category API validation completed with `passed=true`: retry deliveries 2 / successful writes 1; duplicate deliveries 2 / successful writes 2; 3 physical rows / 2 logical event IDs (`uniqExact(event_id)`). This proves the CAP-to-ClickHouse ingestion path, not a separate direct-endpoint-only test. |
 | Standalone Framework Generic Host CAP test | PASS | User-provided isolated run: 1 total, 1 passed, 0 failed, 0 skipped. The latest full integration run also did not skip this test. |
-| Packaged NuGet consumer (RC) | PASS | User-provided run packed all five library packages at `2.0.0-rc.1`, restored and built the standalone consumer, then passed its HTTP/Framework API checks. Stable `2.0.0` version validation remains pending. |
+| Packaged NuGet consumer (RC and stable) | PASS | RC verification passed previously. The latest user-provided run of `scripts/verify-packaged-consumer.sh` also passed after stable-version preparation: five library packages packed, standalone consumer restored/built/launched, and `/health` plus `/framework` checks passed. Confirm the command used `FRAMEWORK_PACKAGE_VERSION=2.0.0`; the pasted output omits the package-version banner. |
 | Migration regression | EXCLUDED | Explicitly excluded from this release gate; no PASS is claimed. |
 
 ## Integration test detail
