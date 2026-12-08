@@ -449,23 +449,6 @@ namespace Aspros.Base.Framework.Infrastructure
         public static string PrivateKeyXmlToPkcs1(string privateKey)
         {
             var root = XElement.Parse(privateKey);
-            //Modulus
-            var modulus = root.Element("Modulus");
-            //Exponent
-            var exponent = root.Element("Exponent");
-            //P
-            var p = root.Element("P");
-            //Q
-            var q = root.Element("Q");
-            //DP
-            var dp = root.Element("DP");
-            //DQ
-            var dq = root.Element("DQ");
-            //InverseQ
-            var inverseQ = root.Element("InverseQ");
-            //D
-            var d = root.Element("D");
-
             var rsaPrivateCrtKeyParameters = new RsaPrivateCrtKeyParameters(
                 new BigInteger(1, ReadRequiredBase64(root, "Modulus")),
                 new BigInteger(1, ReadRequiredBase64(root, "Exponent")),
@@ -688,23 +671,6 @@ namespace Aspros.Base.Framework.Infrastructure
         public static string PrivateKeyXmlToPkcs8(string privateKey)
         {
             var root = XElement.Parse(privateKey);
-            //Modulus
-            var modulus = root.Element("Modulus");
-            //Exponent
-            var exponent = root.Element("Exponent");
-            //P
-            var p = root.Element("P");
-            //Q
-            var q = root.Element("Q");
-            //DP
-            var dp = root.Element("DP");
-            //DQ
-            var dq = root.Element("DQ");
-            //InverseQ
-            var inverseQ = root.Element("InverseQ");
-            //D
-            var d = root.Element("D");
-
             var rsaPrivateCrtKeyParameters = new RsaPrivateCrtKeyParameters(
                 new BigInteger(1, ReadRequiredBase64(root, "Modulus")),
                 new BigInteger(1, ReadRequiredBase64(root, "Exponent")),
@@ -733,10 +699,14 @@ namespace Aspros.Base.Framework.Infrastructure
             privateKey = Pkcs1PrivateKeyFormat(privateKey);
             var pr = new PemReader(new StringReader(privateKey));
 
-            var kp = pr.ReadObject() as AsymmetricCipherKeyPair;
+            if (pr.ReadObject() is not AsymmetricCipherKeyPair keyPair)
+            {
+                throw new FormatException("Private key format is incorrect.");
+            }
+
             var sw = new StringWriter();
             var pWrt = new PemWriter(sw);
-            var pkcs8 = new Pkcs8Generator(kp?.Private);
+            var pkcs8 = new Pkcs8Generator(keyPair.Private);
             pWrt.WriteObject(pkcs8);
             pWrt.Writer.Flush();
             var result = sw.ToString();
@@ -752,9 +722,13 @@ namespace Aspros.Base.Framework.Infrastructure
             privateKey = Pkcs8PrivateKeyFormat(privateKey);
             var pr = new PemReader(new StringReader(privateKey));
 
-            var kp = pr.ReadObject() as RsaPrivateCrtKeyParameters;
+            if (pr.ReadObject() is not RsaPrivateCrtKeyParameters privateKeyParameters)
+            {
+                throw new FormatException("Private key format is incorrect.");
+            }
 
-            var keyParameter = PrivateKeyFactory.CreateKey(PrivateKeyInfoFactory.CreatePrivateKeyInfo(kp));
+            var keyParameter = PrivateKeyFactory.CreateKey(
+                PrivateKeyInfoFactory.CreatePrivateKeyInfo(privateKeyParameters));
 
             var sw = new StringWriter();
             var pWrt = new PemWriter(sw);
