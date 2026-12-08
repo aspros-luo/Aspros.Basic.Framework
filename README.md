@@ -4,6 +4,8 @@
 
 面向 .NET 10 的轻量级业务基础框架，保持“少而够用”的工程边界。
 
+当前 2.0.0 发布验收状态：Framework / Category Release 构建、完整集成测试及五个稳定版 NuGet 包独立消费者均已通过。详见[最终回归矩阵](docs/Final-Regression-Matrix.zh-CN.md)。
+
 升级决策、消费者迁移步骤和验收门槛：
 - [REFACTORING_PLAN.md](REFACTORING_PLAN.md)
 - [中文升级与重构计划](docs/REFACTORING_PLAN.zh-CN.md)
