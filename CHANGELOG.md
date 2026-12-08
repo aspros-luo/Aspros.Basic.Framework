@@ -1,3 +1,12 @@
+## 2026-12-08 — 2.0.0 hardening release gates completed
+
+- User-confirmed successful Framework solution Release build and Category API Release build on `release/v2.0.0-hardening`.
+- User-confirmed successful full IntegrationTests run on the current hardening source, including the CAP subscriber-discovery regression fix.
+- The isolated Framework Generic Host CAP regression passed after registering the test subscriber through a DI factory, which CAP can discover. No production CAP code or timeout was changed for this fix.
+- User ran `FRAMEWORK_PACKAGE_VERSION=2.0.0 bash scripts/verify-packaged-consumer.sh`; all five stable library packages packed, restored and built in a standalone PackageReference consumer, which started and passed the `/health` and `/framework` checks.
+- Updated the English and Chinese release regression matrices to reflect current evidence and to retain explicit exclusions: Migration CLI/regression, AI/RAG and complete DDD Kernel.
+- This records release-gate completion only. Promotion to `master` and NuGet publication still require explicit user authorization.
+
 ## 2026-11-26 — Official HTTP resilience migration
 
 - Removed the Framework-owned `PollyExtend` policy factory and its legacy policy regression tests.
