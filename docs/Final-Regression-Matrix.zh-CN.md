@@ -6,36 +6,36 @@
 
 | 验收项 | 结果 | 说明 |
 |---|---|---|
-| Framework Solution Release 构建 | 待收尾分支复验 | RC 历史构建通过；Dapper API 调整后必须重新构建。 |
-| Category API Release 构建 | 待收尾分支复验 | RC 历史构建通过；需基于收尾分支重新构建。 |
-| IntegrationTests | 待收尾分支复验 | RC 历史基线：62 项，61 通过、0 失败、1 跳过。Dapper 事务回归测试已调整，必须重新执行。 |
-| Redis / MySQL / Nacos 集成测试 | PASS | 已连接本地基础设施并实际执行。 |
+| Framework Solution Release 构建 | 待验收 | 尚无收尾分支最终 Release 构建结果。 |
+| Category API Release 构建 | 待验收 | 尚无收尾分支最终 Release 构建结果。 |
+| IntegrationTests | 部分通过 | 最近一次用户提供结果：62 项，59 通过、0 失败、3 跳过。跳过项为 Redis 两项和 Nacos 服务发现一项。 |
+| Redis / MySQL / Nacos 集成测试 | 部分完成 | MySQL 相关测试已执行；最近一轮因未配置对应测试连接参数，Redis 两项和 Nacos 一项被跳过，尚不能标记通过。 |
 | Category API CAP 业务验证 | PASS | 通过真实 API 使用 RabbitMQ、MySQL 和 CAP EF Storage，验证提交、回滚、重试、重复投递和幂等收据。 |
 | HTTP resilience 针对性回归 | RC 历史通过 | RC 基线的 8 项针对性测试通过；收尾分支最终回归仍需确认。 |
 | Dapper 只读契约 | 待收尾分支复验 | 已移除公开的 ExecuteAsync 写入方法；回归测试改为验证 Dapper 在同一 UoW 事务内读取 EF 未提交数据，并验证回滚后数据不存在。 |
-| ClickHouse 端到端写入/读取及 CAP 摄取 | 待最终手动验收 | 已有注册测试；Category 文档提供真实 Binary Insert、查询和 CAP 摄取端点，但本矩阵尚未记录本轮最终执行证据。 |
-| Framework 独立 Generic Host CAP 测试 | 已知缺口 | 显式启用后等待 Subscriber 投递超时，不计为 PASS。 |
-| 独立 NuGet 消费者 | 待收尾分支复验 | RC 历史验证覆盖六个候选产物和 CLI 安装；修订后的五类库专用脚本尚未在本分支执行。 |
+| ClickHouse CAP 摄取 | PASS | 用户提供的 Category API 验证返回 `passed=true`：重试投递 2 次 / 成功写入 1 次；重复投递 2 次 / 成功写入 2 次；物理行 3 条 / 逻辑事件 ID 2 个（`uniqExact(event_id)`）。该结果验证 CAP 到 ClickHouse 摄取链路，不等同于单独验证所有直接端点。 |
+| Framework 独立 Generic Host CAP 测试 | PASS | 用户提供的独立测试结果：1 项、1 通过、0 失败、0 跳过；最近一次完整集成测试也未跳过该项。 |
+| 独立 NuGet 消费者（RC） | PASS | 用户提供的收尾分支验证已打包五个类库 `2.0.0-rc.1`，完成独立消费者 Restore、Build、启动及 HTTP/Framework API 检查。稳定版 `2.0.0` 验证仍待执行。 |
 | Migration 回归 | 排除 | 按明确发布决策排除，不宣称通过。 |
 
 ## IntegrationTests 结果
 
-用户提供的 Release 测试结果：
+最近一次用户提供的完整 Release 集成测试结果：
 
 ```text
 总计：62
 失败：0
-成功：61
-跳过：1
+成功：59
+跳过：3
 ```
 
-唯一跳过的是 `Cap_RabbitMq_CanPublishAndConsumeWithEfStorage`。显式启用该独立 Generic Host 测试时，等待 Subscriber 投递超时。应将其保留为已知测试覆盖缺口。
+三项跳过分别为 `Redis_DistributedCache_CanRoundTrip_WhenRedisIsAvailable`、`RedisDistributedCache_CanWriteAndReadWhenRedisIsAvailable` 和 `Nacos_ServiceDiscovery_CanRegisterAndResolveHealthyInstance`。独立 Generic Host CAP 测试在该轮没有被跳过；用户另行提供的独立执行结果也为 1 项、1 通过、0 失败、0 跳过。必须配置 `ConnectionStrings__TestRedis` 和 `TestNacos__Address` 后重新执行，才能将 Redis/Nacos 集成标记为通过。
 
-Category API CAP 验证是另一条独立且成功的真实业务路径。结果为：提交业务记录 1 条、回滚业务记录 0 条；重试投递 2 次、收据 1 条；重复投递 2 次、收据 1 条；回滚消息没有产生收据。CAP 提供至少一次投递，业务幂等由应用负责。该结果不能证明 Framework 所有 Generic Host 注册方式都正常。
+Category API CAP 到 ClickHouse 验证是另一条成功的真实业务链路。用户提供的状态响应为 `completed=true`、`passed=true`，重试投递 2 次 / 成功写入 1 次，重复投递 2 次 / 成功写入 2 次，物理行 3 条、逻辑事件 ID 2 个（`uniqExact(event_id)`）。这证明 CAP 到 ClickHouse 的摄取链路和事件级逻辑计数，不代表所有直接 ClickHouse API 路径都已单独验证。
 
 ## 独立 NuGet 消费者验收
 
-此前 RC 验收执行过旧版脚本，打包了六个候选产物并安装 CLI；该历史结果不等同于 2.0.0 稳定包验收，因为 CLI 现已明确排除。修订后的 `scripts/verify-packaged-consumer.sh` 只打包并验证五个 Framework 类库（Abstractions、Domain、Infrastructure、Algorithms、ClickHouse）。收尾分支上的新脚本尚未执行，因此最终独立消费者门槛目前为待验收。独立消费者仍会验证 `/health`、`/framework`、Framework DI、Algorithms 调用和 ClickHouse 程序集加载。
+用户提供的收尾分支验证已将五个 Framework 类库打包为 `2.0.0-rc.1`，完成独立消费者 Restore、Build、启动，并通过 `/health`、`/framework` 检查，覆盖 Framework DI、Algorithms 调用和 ClickHouse 程序集加载。RC 包消费者门槛为 PASS。稳定版准备阶段仍须使用 `FRAMEWORK_PACKAGE_VERSION=2.0.0` 再执行同一脚本。
 
 ## DDD 范围
 
