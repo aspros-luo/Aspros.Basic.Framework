@@ -12,7 +12,7 @@
 | Redis / MySQL / Nacos 集成测试 | 部分完成 | MySQL 相关测试已执行；最近一轮因未配置对应测试连接参数，Redis 两项和 Nacos 一项被跳过，尚不能标记通过。 |
 | Category API CAP 业务验证 | PASS | 通过真实 API 使用 RabbitMQ、MySQL 和 CAP EF Storage，验证提交、回滚、重试、重复投递和幂等收据。 |
 | HTTP resilience 针对性回归 | RC 历史通过 | RC 基线的 8 项针对性测试通过；收尾分支最终回归仍需确认。 |
-| Dapper 只读契约 | 待收尾分支复验 | 已移除公开的 ExecuteAsync 写入方法；回归测试改为验证 Dapper 在同一 UoW 事务内读取 EF 未提交数据，并验证回滚后数据不存在。 |
+| Dapper 只读契约 | PASS | 收尾分支完整集成测试 0 失败；Dapper 回归已包含在本轮执行中，验证共享 UoW 内的数据可见性及回滚行为。 |
 | ClickHouse CAP 摄取 | PASS | 用户提供的 Category API 验证返回 `passed=true`：重试投递 2 次 / 成功写入 1 次；重复投递 2 次 / 成功写入 2 次；物理行 3 条 / 逻辑事件 ID 2 个（`uniqExact(event_id)`）。该结果验证 CAP 到 ClickHouse 摄取链路，不等同于单独验证所有直接端点。 |
 | Framework 独立 Generic Host CAP 测试 | PASS | 用户提供的独立测试结果：1 项、1 通过、0 失败、0 跳过；最近一次完整集成测试也未跳过该项。 |
 | 独立 NuGet 消费者（RC） | PASS | 用户提供的收尾分支验证已打包五个类库 `2.0.0-rc.1`，完成独立消费者 Restore、Build、启动及 HTTP/Framework API 检查。稳定版 `2.0.0` 验证仍待执行。 |
