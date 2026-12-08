@@ -99,8 +99,15 @@ public static class ModelBuilderExtensions
                 parameter,
                 expression.Body);
 
-            var currentFilter = entityType.GetQueryFilter();
-            if (currentFilter is not null)
+            // EF Core 10 supports multiple named filters. Preserve those filters
+            // as separate entries so callers can still disable them selectively.
+            // The framework helper itself remains an anonymous filter, matching
+            // the previous AddQueryFilter<T> contract.
+            var anonymousFilters = entityType.GetDeclaredQueryFilters()
+                .Where(filter => filter.IsAnonymous)
+                .Select(filter => filter.Expression);
+
+            foreach (var currentFilter in anonymousFilters)
             {
                 var currentBody = ReplacingExpressionVisitor.Replace(
                     currentFilter.Parameters.Single(),
