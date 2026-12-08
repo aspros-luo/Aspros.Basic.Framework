@@ -2,13 +2,13 @@
 
 ## Release line
 
-- Release candidate: `release/v2.0.0-rc.1`
-- Package version: `2.0.0-rc.1`
+- Current acceptance branch: `release/v2.0.0-hardening`
+- Target stable package version: `2.0.0`
 - Target framework: `net10.0`
 - `master` remains unchanged until all release gates are accepted and the user explicitly authorizes promotion.
 - Do not add or trigger GitHub Actions as part of this release.
 
-The RC includes the Framework packages, integration infrastructure, generic algorithms / ClickHouse support, the Category reference API, and the HTTP resilience migration.
+The stable 2.0.0 scope includes five Framework libraries, integration infrastructure, generic algorithms / ClickHouse support, the Category reference API, and the HTTP resilience migration. The Migration CLI, AI/RAG and complete DDD Kernel are excluded.
 
 ## Architecture boundaries
 
