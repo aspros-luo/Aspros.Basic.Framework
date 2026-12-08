@@ -78,6 +78,44 @@ public sealed class FrameworkHardeningRegressionTests
         Assert.Equal(new[] { 2, 4 }, idsWithoutTenantFilter);
     }
 
+
+    [Fact]
+    public async Task AddQueryFilter_CombinesAnExistingAnonymousFilter()
+    {
+        var options = new DbContextOptionsBuilder<AnonymousQueryFilterTestContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        await using var context = new AnonymousQueryFilterTestContext(options);
+        await context.Entities.AddRangeAsync(
+            new QueryFilterTestEntity { Id = 1, TenantId = 1, IsActive = false },
+            new QueryFilterTestEntity { Id = 2, TenantId = 1, IsActive = true },
+            new QueryFilterTestEntity { Id = 3, TenantId = 2, IsActive = true });
+        await context.SaveChangesAsync();
+
+        var filteredIds = await context.Entities
+            .OrderBy(entity => entity.Id)
+            .Select(entity => entity.Id)
+            .ToListAsync();
+
+        Assert.Equal(new[] { 2 }, filteredIds);
+    }
+
+    private sealed class AnonymousQueryFilterTestContext(
+        DbContextOptions<AnonymousQueryFilterTestContext> options) : DbContext(options)
+    {
+        public DbSet<QueryFilterTestEntity> Entities => Set<QueryFilterTestEntity>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<QueryFilterTestEntity>()
+                .HasQueryFilter(entity => entity.TenantId == 1);
+
+            modelBuilder.AddQueryFilter<QueryFilterTestEntity>(
+                entity => entity.IsActive);
+        }
+    }
+
     private sealed class QueryFilterTestContext(
         DbContextOptions<QueryFilterTestContext> options) : DbContext(options)
     {
