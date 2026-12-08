@@ -1,6 +1,6 @@
 # Aspros Basic Framework
 
-> **Release candidate:** `2.0.0-rc.1` targeting `.NET 10`. The intended stable 2.0.0 scope contains five Framework libraries; the database migration CLI is explicitly deferred to a later release. Release evidence includes successful Release builds, host-executed Framework IntegrationTests, Category API CAP validation and standalone NuGet package-consumer validation. Docker Compose is for infrastructure and sample API runtime, not a test runner. The standalone Framework Generic Host CAP test remains a known gap; Migration is explicitly excluded.
+> **Release candidate:** `2.0.0-rc.1` targeting `.NET 10`. The intended stable 2.0.0 scope contains five Framework libraries; the database migration CLI is explicitly deferred to a later release. Current hardening evidence includes successful Category API CAP/ClickHouse validation, a passing standalone Framework Generic Host CAP test, a passing RC NuGet package-consumer check, and a 62-test run with 59 passed, 0 failed and 3 skipped (Redis x2 and Nacos x1). Final Release builds, Redis/Nacos-enabled integration coverage and stable `2.0.0` package-consumer validation remain release gates. Docker Compose is for infrastructure and sample API runtime, not a test runner. Migration is explicitly excluded.
 
 面向 .NET 10 的轻量级业务基础框架，保持“少而够用”的工程边界。
 
