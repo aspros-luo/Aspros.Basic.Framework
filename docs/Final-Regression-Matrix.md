@@ -6,36 +6,36 @@ This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1
 
 | Gate | Result | Notes |
 |---|---|---|
-| Framework solution Release build | PENDING HARDENING RERUN | Previous RC build passed; rerun is required after the Dapper API change. |
-| Category API Release build | PENDING HARDENING RERUN | Previous RC build passed; rerun against the hardening branch. |
-| IntegrationTests | PENDING HARDENING RERUN | Previous RC baseline: 62 total, 61 passed, 0 failed, 1 skipped. The Dapper transaction regression was changed and must be rerun. |
-| Redis / MySQL / Nacos integration tests | PASS | Executed against local infrastructure. |
+| Framework solution Release build | PENDING | Final hardening-branch Release build not yet evidenced. |
+| Category API Release build | PENDING | Final hardening-branch Release build not yet evidenced. |
+| IntegrationTests | PARTIAL PASS | Latest user-provided run: 62 total, 59 passed, 0 failed, 3 skipped. The skipped tests are the two Redis tests and the Nacos service-discovery test. |
+| Redis / MySQL / Nacos integration tests | PARTIAL | MySQL-backed integration tests ran; Redis (2) and Nacos (1) tests were skipped because their test connection settings were not supplied in that run. |
 | Category API CAP business validation | PASS | Commit, rollback, retry, duplicate delivery and idempotent receipt verified through the real API using RabbitMQ, MySQL and CAP EF Storage. |
 | HTTP resilience targeted regression | PREVIOUS RC PASS | Eight targeted tests passed on the RC baseline; the hardening branch must retain this result in its final regression run. |
 | Dapper read-only contract | PENDING HARDENING RERUN | The public ExecuteAsync write method was removed; the regression now verifies Dapper reads EF changes inside the shared UoW transaction and rollback removes them. |
-| ClickHouse end-to-end write/read and CAP ingestion | PENDING FINAL MANUAL CHECK | Registration tests exist; Category documents real binary insert/query and CAP ingestion endpoints, but final-run evidence is not yet recorded in this matrix. |
-| Standalone Framework Generic Host CAP test | KNOWN GAP | The opt-in test timed out waiting for subscriber delivery. It is not a PASS. |
-| Packaged NuGet consumer | PENDING HARDENING RERUN | Historical RC verification covered six candidate artifacts and a CLI install; the revised five-library-only script has not yet run on this branch. |
+| ClickHouse CAP ingestion | PASS | User-provided Category API validation completed with `passed=true`: retry deliveries 2 / successful writes 1; duplicate deliveries 2 / successful writes 2; 3 physical rows / 2 logical event IDs (`uniqExact(event_id)`). This proves the CAP-to-ClickHouse ingestion path, not a separate direct-endpoint-only test. |
+| Standalone Framework Generic Host CAP test | PASS | User-provided isolated run: 1 total, 1 passed, 0 failed, 0 skipped. The latest full integration run also did not skip this test. |
+| Packaged NuGet consumer (RC) | PASS | User-provided run packed all five library packages at `2.0.0-rc.1`, restored and built the standalone consumer, then passed its HTTP/Framework API checks. Stable `2.0.0` version validation remains pending. |
 | Migration regression | EXCLUDED | Explicitly excluded from this release gate; no PASS is claimed. |
 
 ## Integration test detail
 
-The user-provided Release run reported:
+The latest user-provided full Release integration run reported:
 
 ```text
 Total: 62
 Failed: 0
-Passed: 61
-Skipped: 1
+Passed: 59
+Skipped: 3
 ```
 
-The only skipped test was `Cap_RabbitMq_CanPublishAndConsumeWithEfStorage`. When explicitly enabled, this standalone Generic Host test timed out while awaiting subscriber delivery. Keep this as a known test-coverage gap.
+The three skipped tests were `Redis_DistributedCache_CanRoundTrip_WhenRedisIsAvailable`, `RedisDistributedCache_CanWriteAndReadWhenRedisIsAvailable`, and `Nacos_ServiceDiscovery_CanRegisterAndResolveHealthyInstance`. The standalone Generic Host CAP test was not skipped in this run. Its separate user-provided isolated run also passed: 1 total, 1 passed, 0 failed, 0 skipped. Redis and Nacos coverage must be rerun with `ConnectionStrings__TestRedis` and `TestNacos__Address` configured before claiming those integrations pass.
 
-The Category API CAP validation is a separate and successful real application-path test. It verified one committed business row, zero rolled-back business rows, two retry delivery attempts with one receipt, two duplicate delivery attempts with one receipt, and no receipt for the rolled-back message. CAP provides at-least-once delivery; idempotency is the application's responsibility. This result does not prove every possible Framework Generic Host setup.
+The Category API CAP-to-ClickHouse validation is a separate successful real application-path test. The user-provided status response reported `completed=true`, `passed=true`, retry delivery attempts 2 / successful writes 1, duplicate delivery attempts 2 / successful writes 2, 3 physical rows and 2 logical event IDs using `uniqExact(event_id)`. This validates the CAP-to-ClickHouse ingestion path and event-level logical counting; it is not a separate proof of every direct ClickHouse API path.
 
 ## Packaged consumer validation
 
-The previous RC verification run packed six candidate artifacts and also installed the CLI tool; that historical result is not the stable 2.0.0 package acceptance because the CLI is now explicitly excluded. The revised `scripts/verify-packaged-consumer.sh` packs and validates only the five Framework libraries (Abstractions, Domain, Infrastructure, Algorithms and ClickHouse). This revised script has not yet been executed on the hardening branch, so the final packaged-consumer gate remains PENDING. The standalone consumer still validates `/health`, `/framework`, Framework DI, Algorithms execution and ClickHouse assembly loading.
+The user-provided hardening-branch verification packed all five Framework libraries at `2.0.0-rc.1`, restored and built the standalone consumer, started it, and passed `/health` and `/framework` checks including Framework DI, Algorithms execution and ClickHouse assembly loading. The RC package-consumer gate is PASS. The same script must still be run with `FRAMEWORK_PACKAGE_VERSION=2.0.0` as part of stable release preparation.
 
 ## DDD scope
 
