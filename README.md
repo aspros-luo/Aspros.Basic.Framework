@@ -1,6 +1,6 @@
 # Aspros Basic Framework
 
-> **Release readiness:** all current hardening gates have been user-confirmed as passed: Framework and Category Release builds, the full integration-test suite, and the standalone NuGet consumer for all five stable `2.0.0` libraries. The Migration CLI, migration regression, AI/RAG and complete DDD Kernel are outside the 2.0.0 scope. The branch remains `release/v2.0.0-hardening`; promotion to `master` and stable publication have not been authorized.
+> **2.0.0 release status:** the accepted hardening source has been promoted to `master` at `da406fc`. Framework and Category Release builds, the full integration-test suite, and the standalone NuGet consumer for all five stable `2.0.0` libraries were user-confirmed as passed. The Migration CLI and migration regression, AI/RAG, and the complete DDD Kernel are outside the 2.0.0 scope. GitHub Release and NuGet publication are the remaining distribution steps.
 
 面向 .NET 10 的轻量级业务基础框架，保持“少而够用”的工程边界。
 
