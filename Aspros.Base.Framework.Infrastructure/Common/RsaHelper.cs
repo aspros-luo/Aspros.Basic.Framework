@@ -255,8 +255,15 @@ namespace Aspros.Base.Framework.Infrastructure
                 throw new Exception("Invalid XML RSA key.");
             }
 
-            parameters.Modulus ??= throw new FormatException("RSA XML key is missing Modulus.");
-            parameters.Exponent ??= throw new FormatException("RSA XML key is missing Exponent.");
+            if (parameters.Modulus is null)
+            {
+                throw new FormatException("RSA XML key is missing Modulus.");
+            }
+
+            if (parameters.Exponent is null)
+            {
+                throw new FormatException("RSA XML key is missing Exponent.");
+            }
             rsa.ImportParameters(parameters);
         }
         //        /// <summary>
@@ -765,6 +772,11 @@ namespace Aspros.Base.Framework.Infrastructure
 
         private static byte[] ReadRequiredBase64(XmlElement root, string elementName)
         {
+            if (!root.Name.Equals("RSAKeyValue", StringComparison.Ordinal))
+            {
+                throw new FormatException("Invalid XML RSA key root element.");
+            }
+
             var nodes = root.GetElementsByTagName(elementName);
             if (nodes.Count == 0 || string.IsNullOrWhiteSpace(nodes[0]?.InnerText))
             {
@@ -776,6 +788,11 @@ namespace Aspros.Base.Framework.Infrastructure
 
         private static byte[] ReadRequiredBase64(XElement root, string elementName)
         {
+            if (!root.Name.LocalName.Equals("RSAKeyValue", StringComparison.Ordinal))
+            {
+                throw new FormatException("Invalid XML RSA key root element.");
+            }
+
             var value = root.Element(elementName)?.Value;
             if (string.IsNullOrWhiteSpace(value))
             {
