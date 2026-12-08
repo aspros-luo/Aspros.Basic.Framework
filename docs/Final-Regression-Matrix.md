@@ -7,7 +7,7 @@ This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1
 | Gate | Result | Notes |
 |---|---|---|
 | Framework solution Release build | PASS WITH WARNINGS | User-provided build completed successfully; 41 warnings were reported. Warning details still require triage before release. |
-| Category API Release build | NEEDS CONFIRMATION | The pasted output shows Algorithms and ClickHouse projects building successfully, but does not include the Category API project result line. |
+| Category API Release build | PASS | `dotnet build ./services/Xr.Category/Xr.Category.sln -c Release` completed successfully; `Xr.Category.Api` produced its Release assembly. |
 | IntegrationTests | PASS | Latest user-provided run: 62 total, 62 passed, 0 failed, 0 skipped, duration 10.456 seconds. |
 | Redis / MySQL / Nacos integration tests | PASS | The full 62-test run included Redis (2) and Nacos (1) integration tests; none were skipped. |
 | Category API CAP business validation | PASS | Commit, rollback, retry, duplicate delivery and idempotent receipt verified through the real API using RabbitMQ, MySQL and CAP EF Storage. |
