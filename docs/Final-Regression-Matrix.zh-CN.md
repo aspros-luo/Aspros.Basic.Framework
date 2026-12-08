@@ -59,7 +59,7 @@ FRAMEWORK_PACKAGE_VERSION=2.0.0 bash scripts/verify-packaged-consumer.sh
 
 ## 发布决策
 
-当前 hardening 分支的 Framework / Category Release 构建、完整集成测试和稳定版五包独立消费者门槛均已由用户确认通过。发布范围和已知排除项如上。
+Framework / Category Release 构建、完整集成测试和稳定版五包独立消费者门槛，均已由用户在 hardening 源码线上确认通过；该源码现已晋级 `master`。发布范围和已知排除项如上。
 
 **源码晋级状态：** 已完成。`master` 与 `release/v2.0.0-hardening` 在晋级时指向同一提交 `da406fc0975afd0e328ce31d143513f57f280f3d`。
 
