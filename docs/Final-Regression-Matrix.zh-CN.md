@@ -7,7 +7,7 @@
 | 验收项 | 结果 | 说明 |
 |---|---|---|
 | Framework Solution Release 构建 | 成功（有警告） | 用户提供的构建结果成功，报告 41 条警告；发布前仍需分类审查警告。 |
-| Category API Release 构建 | 成功 | 用户提供的构建输出显示相关项目 Release 构建成功，未报告失败。 |
+| Category API Release 构建 | 待确认 | 当前粘贴内容显示 Algorithms 和 ClickHouse 项目构建成功，但未展示 Category API 项目本身的结果行。 |
 | IntegrationTests | PASS | 最近一次用户提供结果：62 项全部通过，0 失败、0 跳过，耗时 10.456 秒。 |
 | Redis / MySQL / Nacos 集成测试 | PASS | 本轮完整 62 项测试包含 Redis 两项和 Nacos 服务发现一项，全部实际执行且无跳过。 |
 | Category API CAP 业务验证 | PASS | 通过真实 API 使用 RabbitMQ、MySQL 和 CAP EF Storage，验证提交、回滚、重试、重复投递和幂等收据。 |
