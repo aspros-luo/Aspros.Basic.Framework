@@ -8,8 +8,8 @@ This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1
 |---|---|---|
 | Framework solution Release build | PENDING | Final hardening-branch Release build not yet evidenced. |
 | Category API Release build | PENDING | Final hardening-branch Release build not yet evidenced. |
-| IntegrationTests | PARTIAL PASS | Latest user-provided run: 62 total, 59 passed, 0 failed, 3 skipped. The skipped tests are the two Redis tests and the Nacos service-discovery test. |
-| Redis / MySQL / Nacos integration tests | PARTIAL | MySQL-backed integration tests ran; Redis (2) and Nacos (1) tests were skipped because their test connection settings were not supplied in that run. |
+| IntegrationTests | PASS | Latest user-provided run: 62 total, 62 passed, 0 failed, 0 skipped, duration 10.456 seconds. |
+| Redis / MySQL / Nacos integration tests | PASS | The full 62-test run included Redis (2) and Nacos (1) integration tests; none were skipped. |
 | Category API CAP business validation | PASS | Commit, rollback, retry, duplicate delivery and idempotent receipt verified through the real API using RabbitMQ, MySQL and CAP EF Storage. |
 | HTTP resilience targeted regression | PREVIOUS RC PASS | Eight targeted tests passed on the RC baseline; the hardening branch must retain this result in its final regression run. |
 | Dapper read-only contract | PASS | The hardening-branch full integration run completed with 0 failures; the Dapper regression is included among the executed tests and verifies shared-UoW visibility and rollback. |
@@ -25,11 +25,12 @@ The latest user-provided full Release integration run reported:
 ```text
 Total: 62
 Failed: 0
-Passed: 59
-Skipped: 3
+Passed: 62
+Skipped: 0
+Duration: 10.456 seconds
 ```
 
-The three skipped tests were `Redis_DistributedCache_CanRoundTrip_WhenRedisIsAvailable`, `RedisDistributedCache_CanWriteAndReadWhenRedisIsAvailable`, and `Nacos_ServiceDiscovery_CanRegisterAndResolveHealthyInstance`. The standalone Generic Host CAP test was not skipped in this run. Its separate user-provided isolated run also passed: 1 total, 1 passed, 0 failed, 0 skipped. Redis and Nacos coverage must be rerun with `ConnectionStrings__TestRedis` and `TestNacos__Address` configured before claiming those integrations pass.
+Redis (2 tests), Nacos service discovery (1 test), and the standalone Generic Host CAP test were all included without skips. This closes the previously missing Redis/Nacos integration evidence for this run.
 
 The Category API CAP-to-ClickHouse validation is a separate successful real application-path test. The user-provided status response reported `completed=true`, `passed=true`, retry delivery attempts 2 / successful writes 1, duplicate delivery attempts 2 / successful writes 2, 3 physical rows and 2 logical event IDs using `uniqExact(event_id)`. This validates the CAP-to-ClickHouse ingestion path and event-level logical counting; it is not a separate proof of every direct ClickHouse API path.
 
