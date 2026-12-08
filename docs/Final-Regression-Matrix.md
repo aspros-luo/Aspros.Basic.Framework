@@ -12,9 +12,9 @@ This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1
 | Redis / MySQL / Nacos integration tests | PENDING RE-RUN | The previous 62-test run included Redis (2) and Nacos (1) without skips; retain this evidence after the updated full-suite rerun. |
 | Category API CAP business validation | PASS | Commit, rollback, retry, duplicate delivery and idempotent receipt verified through the real API using RabbitMQ, MySQL and CAP EF Storage. |
 | HTTP resilience targeted regression | PREVIOUS RC PASS | Eight targeted tests passed on the RC baseline; the hardening branch must retain this result in its final regression run. |
-| Dapper read-only contract | PASS | The hardening-branch full integration run completed with 0 failures; the Dapper regression is included among the executed tests and verifies shared-UoW visibility and rollback. |
+| Dapper read-only contract | PRIOR PASS / RE-RUN REQUIRED | The previous full integration run verified shared-UoW visibility and rollback. Reconfirm it in the updated full-suite run. |
 | ClickHouse CAP ingestion | PASS | User-provided Category API validation completed with `passed=true`: retry deliveries 2 / successful writes 1; duplicate deliveries 2 / successful writes 2; 3 physical rows / 2 logical event IDs (`uniqExact(event_id)`). This proves the CAP-to-ClickHouse ingestion path, not a separate direct-endpoint-only test. |
-| Standalone Framework Generic Host CAP test | PASS | User-provided isolated run: 1 total, 1 passed, 0 failed, 0 skipped. The latest full integration run also did not skip this test. |
+| Standalone Framework Generic Host CAP test | PRIOR PASS | User-provided isolated run passed 1/1, and the previous full integration run did not skip it. CAP source was not changed in this hardening patch. |
 | Packaged NuGet consumer (RC and stable) | PRIOR PASS / RERUN REQUIRED | Both RC and stable `2.0.0` consumers passed before the latest Infrastructure changes. Repack and rerun the standalone consumer against the updated source. |
 | Migration regression | EXCLUDED | Explicitly excluded from this release gate; no PASS is claimed. |
 
@@ -60,4 +60,4 @@ Container health proves only that the process and configured health endpoint res
 
 ## Release decision
 
-Do not promote the RC to `master` or publish stable `2.0.0` until the required packaged-consumer gate is PASS, the known CAP test gap is retained in the release record, and the user explicitly authorizes promotion. Migration remains excluded by the explicit release decision.
+Do not promote the RC to `master` or publish stable `2.0.0` until the updated build, full integration suite, Category API build and packaged-consumer gates pass, and the user explicitly authorizes promotion. Migration remains excluded by the explicit release decision.
