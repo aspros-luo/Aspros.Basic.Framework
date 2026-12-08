@@ -6,21 +6,21 @@ This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1
 
 | Gate | Result | Notes |
 |---|---|---|
-| Framework solution Release build | PASS WITH WARNINGS | `Aspros.Base.Framework.sln` Release build completed successfully. The 41 warnings are concentrated in `RsaHelper.cs` (nullable input/parameter handling), `RewriteQueryStringMiddleware.cs` (nullable collection annotation), and `ModelBuilderExtensions.cs` (obsolete EF Core query-filter API); they remain a pre-release hardening item. |
-| Category API Release build | PASS | `dotnet build ./services/Xr.Category/Xr.Category.sln -c Release` completed successfully; `Xr.Category.Api` produced its Release assembly. |
-| IntegrationTests | PASS | Latest user-provided run: 62 total, 62 passed, 0 failed, 0 skipped, duration 10.456 seconds. |
-| Redis / MySQL / Nacos integration tests | PASS | The full 62-test run included Redis (2) and Nacos (1) integration tests; none were skipped. |
+| Framework solution Release build | PENDING REVALIDATION | The previous build succeeded with 41 warnings. Targeted fixes are now committed for RSA required-value validation, nullable query-string annotations and EF Core 10 named-filter preservation. Rebuild is required to confirm warning reduction and compilation. |
+| Category API Release build | PENDING REVALIDATION | The prior Category API Release build succeeded and produced its Release assembly; rerun after the Framework source changes. |
+| IntegrationTests | PENDING RE-RUN | The previous user-provided run passed 62/62 with no skips. Four focused hardening regressions have since been added; rerun the full suite against the updated branch. |
+| Redis / MySQL / Nacos integration tests | PENDING RE-RUN | The previous 62-test run included Redis (2) and Nacos (1) without skips; retain this evidence after the updated full-suite rerun. |
 | Category API CAP business validation | PASS | Commit, rollback, retry, duplicate delivery and idempotent receipt verified through the real API using RabbitMQ, MySQL and CAP EF Storage. |
 | HTTP resilience targeted regression | PREVIOUS RC PASS | Eight targeted tests passed on the RC baseline; the hardening branch must retain this result in its final regression run. |
 | Dapper read-only contract | PASS | The hardening-branch full integration run completed with 0 failures; the Dapper regression is included among the executed tests and verifies shared-UoW visibility and rollback. |
 | ClickHouse CAP ingestion | PASS | User-provided Category API validation completed with `passed=true`: retry deliveries 2 / successful writes 1; duplicate deliveries 2 / successful writes 2; 3 physical rows / 2 logical event IDs (`uniqExact(event_id)`). This proves the CAP-to-ClickHouse ingestion path, not a separate direct-endpoint-only test. |
 | Standalone Framework Generic Host CAP test | PASS | User-provided isolated run: 1 total, 1 passed, 0 failed, 0 skipped. The latest full integration run also did not skip this test. |
-| Packaged NuGet consumer (RC and stable) | PASS | RC verification passed previously. The latest run explicitly used `FRAMEWORK_PACKAGE_VERSION=2.0.0`: all five stable packages were packed, the standalone consumer restored/built/launched, and `/health` plus `/framework` checks passed. |
+| Packaged NuGet consumer (RC and stable) | PRIOR PASS / RERUN REQUIRED | Both RC and stable `2.0.0` consumers passed before the latest Infrastructure changes. Repack and rerun the standalone consumer against the updated source. |
 | Migration regression | EXCLUDED | Explicitly excluded from this release gate; no PASS is claimed. |
 
 ## Integration test detail
 
-The latest user-provided full Release integration run reported:
+The previous user-provided full Release integration run (before the latest hardening changes) reported:
 
 ```text
 Total: 62
@@ -36,7 +36,7 @@ The Category API CAP-to-ClickHouse validation is a separate successful real appl
 
 ## Packaged consumer validation
 
-The user-provided hardening-branch verification packed all five Framework libraries at `2.0.0-rc.1`, restored and built the standalone consumer, started it, and passed `/health` and `/framework` checks including Framework DI, Algorithms execution and ClickHouse assembly loading. The RC package-consumer gate is PASS. The same script must still be run with `FRAMEWORK_PACKAGE_VERSION=2.0.0` as part of stable release preparation.
+The previous user-provided verification packed all five Framework libraries at `2.0.0-rc.1`, restored and built the standalone consumer, started it, and passed `/health` and `/framework` checks. A separate stable run explicitly used `FRAMEWORK_PACKAGE_VERSION=2.0.0` and also passed. Both results predate the latest Infrastructure hardening changes, so repack and rerun both package-consumer gates before release.
 
 ## DDD scope
 
