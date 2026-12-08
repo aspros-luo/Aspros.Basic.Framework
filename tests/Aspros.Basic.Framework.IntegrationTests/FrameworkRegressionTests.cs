@@ -193,7 +193,9 @@ public sealed class FrameworkRegressionTests
                     options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 4, 0))));
 
                 services.AddSingleton(received);
-                services.AddSingleton(new CapRegressionSubscriber(received, marker));
+                // CAP discovers subscribers from DI service descriptors; instance registrations are not scanned.
+                services.AddSingleton<CapRegressionSubscriber>(
+                    _ => new CapRegressionSubscriber(received, marker));
                 services.AddFrameworkCap<MySqlTestDbContext>(options =>
                     options.UseRabbitMQ(rabbitMq =>
                     {
