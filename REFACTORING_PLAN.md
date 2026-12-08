@@ -2,10 +2,12 @@
 
 ## Release line
 
-- Current acceptance branch: `release/v2.0.0-hardening`
+- Accepted stable source branch: `master`
+- Accepted stable source commit: `da406fc0975afd0e328ce31d143513f57f280f3d`
+- Retained hardening reference: `release/v2.0.0-hardening` (same source commit at promotion)
 - Target stable package version: `2.0.0`
 - Target framework: `net10.0`
-- `master` remains unchanged until all release gates are accepted and the user explicitly authorizes promotion.
+- The previous AI Dashboard master history is preserved at `archive/master-dashboard-2026-11-23`.
 - Do not add or trigger GitHub Actions as part of this release.
 
 The stable 2.0.0 scope includes five Framework libraries, integration infrastructure, generic algorithms / ClickHouse support, the Category reference API, and the HTTP resilience migration. The Migration CLI, AI/RAG and complete DDD Kernel are excluded.
@@ -67,8 +69,9 @@ The script requires the .NET 10 SDK, curl and access to nuget.org for third-part
 1. The current hardening branch has user-confirmed passing Framework and Category Release builds, full IntegrationTests, and the stable five-package NuGet consumer gate.
 2. Keep user-local untracked files out of the release commit. In particular, preserve the untracked `samples/Rag.KnowledgeBase.Api/` directory separately; AI/RAG is outside 2.0.0 and must not be silently deleted or included.
 3. Review the final regression matrix and release notes for consistency with the evidence above.
-4. Only after explicit user approval, promote the accepted hardening branch to `master` and create the stable `2.0.0` release / package publication. Do not publish before approval.
-5. Keep the known Generic Host CAP test gap visible in release notes or the release record; do not delete its assertion or relabel its timeout as PASS.
+4. The accepted hardening source has been promoted to `master` by fast-forward. Keep the previous master history in `archive/master-dashboard-2026-11-23`; do not merge AI/RAG into the 2.0.0 line.
+5. Create and verify the `v2.0.0` Git tag and GitHub Release against the accepted source commit.
+6. Publish the five stable library packages to NuGet.org only after confirming package IDs, version metadata, package contents, and NuGet credentials. Verify each public package can be restored from NuGet.org; local packaged-consumer success alone is not proof of publication.
 
 ## DDD scope
 
@@ -85,4 +88,4 @@ The public `BasicEntity.Status` enum moved to `Aspros.Base.Framework.Domain.Valu
 - Automatic schema migration at application startup.
 - Forced CQRS, Event Sourcing or mandatory domain events.
 - Adding or triggering GitHub Actions.
-- Merging into `master` or publishing stable packages before the required gate and explicit approval.
+- Merging AI/RAG history into the 2.0.0 stable line.
