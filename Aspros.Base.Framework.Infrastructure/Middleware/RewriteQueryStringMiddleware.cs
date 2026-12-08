@@ -101,9 +101,7 @@ public sealed class RewriteQueryStringMiddleware(RequestDelegate next)
 
             foreach (var value in pair.Value)
             {
-                pairs.Add(new KeyValuePair<string, string>(
-                    key,
-                    value ?? string.Empty));
+                pairs.Add(new KeyValuePair<string, string?>(key, value));
             }
         }
 
