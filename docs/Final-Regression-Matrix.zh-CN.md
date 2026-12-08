@@ -6,21 +6,21 @@
 
 | 验收项 | 结果 | 说明 |
 |---|---|---|
-| Framework Solution Release 构建 | 成功（有警告） | `Aspros.Base.Framework.sln` Release 构建成功。41 条警告集中在 `RsaHelper.cs`（Nullable 输入/参数处理）、`RewriteQueryStringMiddleware.cs`（集合 Nullable 注解）和 `ModelBuilderExtensions.cs`（EF Core 过时查询过滤器 API）；仍属于发布前加固项。 |
-| Category API Release 构建 | PASS | `dotnet build ./services/Xr.Category/Xr.Category.sln -c Release` 成功，`Xr.Category.Api` 已生成 Release 程序集。 |
-| IntegrationTests | PASS | 最近一次用户提供结果：62 项全部通过，0 失败、0 跳过，耗时 10.456 秒。 |
-| Redis / MySQL / Nacos 集成测试 | PASS | 本轮完整 62 项测试包含 Redis 两项和 Nacos 服务发现一项，全部实际执行且无跳过。 |
+| Framework Solution Release 构建 | 待重新验证 | 上一次构建成功但有 41 条警告。现已提交 RSA 必需值校验、查询字符串 Nullable 注解修正和 EF Core 10 命名过滤器保留修正；必须重新构建确认编译及警告变化。 |
+| Category API Release 构建 | 待重新验证 | 上一次 Category API Release 构建成功并生成 Release 程序集；Framework 源码变更后需要重新执行。 |
+| IntegrationTests | 待重新执行 | 上一次用户提供结果为 62/62 全部通过、无跳过。此后新增了 4 项针对性加固回归测试，需要在当前分支重新执行完整测试。 |
+| Redis / MySQL / Nacos 集成测试 | 待重新执行 | 上一次 62 项测试包含 Redis 两项和 Nacos 一项且无跳过；当前源码的完整测试重跑后再保留此结论。 |
 | Category API CAP 业务验证 | PASS | 通过真实 API 使用 RabbitMQ、MySQL 和 CAP EF Storage，验证提交、回滚、重试、重复投递和幂等收据。 |
 | HTTP resilience 针对性回归 | RC 历史通过 | RC 基线的 8 项针对性测试通过；收尾分支最终回归仍需确认。 |
 | Dapper 只读契约 | PASS | 收尾分支完整集成测试 0 失败；Dapper 回归已包含在本轮执行中，验证共享 UoW 内的数据可见性及回滚行为。 |
 | ClickHouse CAP 摄取 | PASS | 用户提供的 Category API 验证返回 `passed=true`：重试投递 2 次 / 成功写入 1 次；重复投递 2 次 / 成功写入 2 次；物理行 3 条 / 逻辑事件 ID 2 个（`uniqExact(event_id)`）。该结果验证 CAP 到 ClickHouse 摄取链路，不等同于单独验证所有直接端点。 |
 | Framework 独立 Generic Host CAP 测试 | PASS | 用户提供的独立测试结果：1 项、1 通过、0 失败、0 跳过；最近一次完整集成测试也未跳过该项。 |
-| 独立 NuGet 消费者（RC 和稳定版） | PASS | RC 验证此前已通过。本轮明确使用 `FRAMEWORK_PACKAGE_VERSION=2.0.0`：五个稳定版类库包全部打包，独立消费者 Restore、Build、启动成功，`/health` 和 `/framework` 检查通过。 |
+| 独立 NuGet 消费者（RC 和稳定版） | 历史通过 / 需重跑 | RC 与稳定版 `2.0.0` 消费者均在本轮 Infrastructure 修改前通过；需要重新打包并对更新后的源码分别执行消费者验证。 |
 | Migration 回归 | 排除 | 按明确发布决策排除，不宣称通过。 |
 
 ## IntegrationTests 结果
 
-最近一次用户提供的完整 Release 集成测试结果：
+最近一次（本轮加固修改之前）用户提供的完整 Release 集成测试结果：
 
 ```text
 总计：62
@@ -36,7 +36,7 @@ Category API CAP 到 ClickHouse 验证是另一条成功的真实业务链路。
 
 ## 独立 NuGet 消费者验收
 
-用户提供的收尾分支验证已将五个 Framework 类库打包为 `2.0.0-rc.1`，完成独立消费者 Restore、Build、启动，并通过 `/health`、`/framework` 检查，覆盖 Framework DI、Algorithms 调用和 ClickHouse 程序集加载。RC 包消费者门槛为 PASS。稳定版准备阶段仍须使用 `FRAMEWORK_PACKAGE_VERSION=2.0.0` 再执行同一脚本。
+此前用户提供的验证已将五个 Framework 类库打包为 `2.0.0-rc.1`，完成独立消费者 Restore、Build、启动，并通过 `/health`、`/framework` 检查；另一次明确使用 `FRAMEWORK_PACKAGE_VERSION=2.0.0` 的稳定版消费者也通过。两项结果均早于最新 Infrastructure 加固修改，因此发布前必须重新打包并重跑 RC 与稳定版消费者门槛。
 
 ## DDD 范围
 
