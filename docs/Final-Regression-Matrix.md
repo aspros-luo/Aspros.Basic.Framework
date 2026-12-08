@@ -6,7 +6,7 @@ This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1
 
 | Gate | Result | Notes |
 |---|---|---|
-| Framework solution Release build | PASS WITH WARNINGS | User-provided build completed successfully; 41 warnings were reported. Warning details still require triage before release. |
+| Framework solution Release build | PASS WITH WARNINGS | `Aspros.Base.Framework.sln` Release build completed successfully. The 41 warnings are concentrated in `RsaHelper.cs` (nullable input/parameter handling), `RewriteQueryStringMiddleware.cs` (nullable collection annotation), and `ModelBuilderExtensions.cs` (obsolete EF Core query-filter API); they remain a pre-release hardening item. |
 | Category API Release build | PASS | `dotnet build ./services/Xr.Category/Xr.Category.sln -c Release` completed successfully; `Xr.Category.Api` produced its Release assembly. |
 | IntegrationTests | PASS | Latest user-provided run: 62 total, 62 passed, 0 failed, 0 skipped, duration 10.456 seconds. |
 | Redis / MySQL / Nacos integration tests | PASS | The full 62-test run included Redis (2) and Nacos (1) integration tests; none were skipped. |
@@ -15,7 +15,7 @@ This matrix tracks the `release/v2.0.0-hardening` branch against the `2.0.0-rc.1
 | Dapper read-only contract | PASS | The hardening-branch full integration run completed with 0 failures; the Dapper regression is included among the executed tests and verifies shared-UoW visibility and rollback. |
 | ClickHouse CAP ingestion | PASS | User-provided Category API validation completed with `passed=true`: retry deliveries 2 / successful writes 1; duplicate deliveries 2 / successful writes 2; 3 physical rows / 2 logical event IDs (`uniqExact(event_id)`). This proves the CAP-to-ClickHouse ingestion path, not a separate direct-endpoint-only test. |
 | Standalone Framework Generic Host CAP test | PASS | User-provided isolated run: 1 total, 1 passed, 0 failed, 0 skipped. The latest full integration run also did not skip this test. |
-| Packaged NuGet consumer (RC and stable) | PASS | RC verification passed previously. The latest user-provided run of `scripts/verify-packaged-consumer.sh` also passed after stable-version preparation: five library packages packed, standalone consumer restored/built/launched, and `/health` plus `/framework` checks passed. Confirm the command used `FRAMEWORK_PACKAGE_VERSION=2.0.0`; the pasted output omits the package-version banner. |
+| Packaged NuGet consumer (RC and stable) | PASS | RC verification passed previously. The latest run explicitly used `FRAMEWORK_PACKAGE_VERSION=2.0.0`: all five stable packages were packed, the standalone consumer restored/built/launched, and `/health` plus `/framework` checks passed. |
 | Migration regression | EXCLUDED | Explicitly excluded from this release gate; no PASS is claimed. |
 
 ## Integration test detail
