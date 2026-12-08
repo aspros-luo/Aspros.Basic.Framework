@@ -92,7 +92,7 @@ public sealed class RewriteQueryStringMiddleware(RequestDelegate next)
             return;
         }
 
-        var pairs = new List<KeyValuePair<string, string>>();
+        var pairs = new List<KeyValuePair<string, string?>>();
 
         foreach (var pair in QueryHelpers.ParseQuery(
                      context.Request.QueryString.Value!))
