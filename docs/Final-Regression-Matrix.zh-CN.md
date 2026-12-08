@@ -1,6 +1,6 @@
-# Framework 正式发布回归矩阵
+# Framework 2.0.0 正式发布回归矩阵
 
-本文档记录 `release/v2.0.0-hardening` 在 2.0.0 稳定版发布前的最终验收证据。当前 Compose 环境只负责本地基础设施和示例 API，不承担 xUnit 回归执行职责。
+本文档记录已晋级 `master` 的 2.0.0 稳定版源代码及其发布验收证据。稳定版源码提交为 `da406fc0975afd0e328ce31d143513f57f280f3d`。当前 Compose 环境只负责本地基础设施和示例 API，不承担 xUnit 回归执行职责。
 
 ## 发布门槛汇总
 
@@ -61,4 +61,6 @@ FRAMEWORK_PACKAGE_VERSION=2.0.0 bash scripts/verify-packaged-consumer.sh
 
 当前 hardening 分支的 Framework / Category Release 构建、完整集成测试和稳定版五包独立消费者门槛均已由用户确认通过。发布范围和已知排除项如上。
 
-**是否将该分支提升到 `master`、创建稳定版 GitHub Release 或向 NuGet 发布，仍须等待用户明确授权。**
+**源码晋级状态：** 已完成。`master` 与 `release/v2.0.0-hardening` 在晋级时指向同一提交 `da406fc0975afd0e328ce31d143513f57f280f3d`。
+
+**分发状态：** GitHub `v2.0.0` 标签 / Release 与 NuGet.org 五包发布仍待执行并核验。本矩阵中的独立消费者测试使用本地打包产物，不等同于 NuGet.org 已发布。
