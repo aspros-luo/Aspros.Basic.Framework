@@ -1,6 +1,6 @@
 # Aspros Basic Framework
 
-> **Release candidate:** `2.0.0-rc.1` targeting `.NET 10`. The intended stable 2.0.0 scope contains five Framework libraries; the database migration CLI is explicitly deferred. Previous evidence includes a 62/62 integration run, successful Category API CAP/ClickHouse validation, successful RC and stable NuGet consumer checks, and successful Framework/Category Release builds. Since then, targeted hardening has been committed for RSA XML/PEM validation, nullable query-string annotations, and EF Core 10 named query-filter preservation, with focused regression tests added. All build, full-test, and packaged-consumer gates must be rerun against this updated source before promotion. No merge to `master` or stable publication has been authorized.
+> **Release readiness:** all current hardening gates have been user-confirmed as passed: Framework and Category Release builds, the full integration-test suite, and the standalone NuGet consumer for all five stable `2.0.0` libraries. The Migration CLI, migration regression, AI/RAG and complete DDD Kernel are outside the 2.0.0 scope. The branch remains `release/v2.0.0-hardening`; promotion to `master` and stable publication have not been authorized.
 
 面向 .NET 10 的轻量级业务基础框架，保持“少而够用”的工程边界。
 
