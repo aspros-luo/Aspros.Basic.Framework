@@ -148,14 +148,16 @@ namespace Aspros.Base.Framework.Infrastructure
         {
             var doc = new XmlDocument();
             doc.LoadXml(privateKey);
-            var m = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("Modulus")[0].InnerText));
-            var exp = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("Exponent")[0].InnerText));
-            var d = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("D")[0].InnerText));
-            var p = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("P")[0].InnerText));
-            var q = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("Q")[0].InnerText));
-            var dp = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("DP")[0].InnerText));
-            var dq = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("DQ")[0].InnerText));
-            var qinv = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("InverseQ")[0].InnerText));
+            var root = doc.DocumentElement
+                ?? throw new FormatException("RSA XML key must have a root element.");
+            var m = new BigInteger(1, ReadRequiredBase64(root, "Modulus"));
+            var exp = new BigInteger(1, ReadRequiredBase64(root, "Exponent"));
+            var d = new BigInteger(1, ReadRequiredBase64(root, "D"));
+            var p = new BigInteger(1, ReadRequiredBase64(root, "P"));
+            var q = new BigInteger(1, ReadRequiredBase64(root, "Q"));
+            var dp = new BigInteger(1, ReadRequiredBase64(root, "DP"));
+            var dq = new BigInteger(1, ReadRequiredBase64(root, "DQ"));
+            var qinv = new BigInteger(1, ReadRequiredBase64(root, "InverseQ"));
 
             var privateKeyParam = new RsaPrivateCrtKeyParameters(m, exp, d, p, q, dp, dq, qinv);
 
@@ -172,8 +174,10 @@ namespace Aspros.Base.Framework.Infrastructure
         {
             var doc = new XmlDocument();
             doc.LoadXml(publicKey);
-            var m = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("Modulus")[0].InnerText));
-            var p = new BigInteger(1, Convert.FromBase64String(doc.DocumentElement.GetElementsByTagName("Exponent")[0].InnerText));
+            var root = doc.DocumentElement
+                ?? throw new FormatException("RSA XML key must have a root element.");
+            var m = new BigInteger(1, ReadRequiredBase64(root, "Modulus"));
+            var p = new BigInteger(1, ReadRequiredBase64(root, "Exponent"));
             var pub = new RsaKeyParameters(false, m, p);
 
             var publicKeyInfo = SubjectPublicKeyInfoFactory.CreateSubjectPublicKeyInfo(pub);
@@ -194,10 +198,12 @@ namespace Aspros.Base.Framework.Infrastructure
 
             var xmlDoc = new XmlDocument();
             xmlDoc.LoadXml(xmlString);
+            var root = xmlDoc.DocumentElement
+                ?? throw new FormatException("RSA XML key must have a root element.");
 
-            if (xmlDoc.DocumentElement.Name.Equals("RSAKeyValue"))
+            if (root.Name.Equals("RSAKeyValue", StringComparison.Ordinal))
             {
-                foreach (XmlNode node in xmlDoc.DocumentElement.ChildNodes)
+                foreach (XmlNode node in root.ChildNodes)
                 {
                     switch (node.Name)
                     {
@@ -249,6 +255,8 @@ namespace Aspros.Base.Framework.Infrastructure
                 throw new Exception("Invalid XML RSA key.");
             }
 
+            parameters.Modulus ??= throw new FormatException("RSA XML key is missing Modulus.");
+            parameters.Exponent ??= throw new FormatException("RSA XML key is missing Exponent.");
             rsa.ImportParameters(parameters);
         }
         //        /// <summary>
@@ -279,21 +287,21 @@ namespace Aspros.Base.Framework.Infrastructure
                 var res = new List<string>();
                 var privatElement = new XElement("RSAKeyValue");
                 //Modulus
-                var primodulus = new XElement("Modulus", Convert.ToBase64String(rsap.Modulus));
+                var primodulus = new XElement("Modulus", Convert.ToBase64String(RequireRsaParameter(rsap.Modulus, "Modulus")));
                 //Exponent
-                var priexponent = new XElement("Exponent", Convert.ToBase64String(rsap.Exponent));
+                var priexponent = new XElement("Exponent", Convert.ToBase64String(RequireRsaParameter(rsap.Exponent, "Exponent")));
                 //P
-                var prip = new XElement("P", Convert.ToBase64String(rsap.P));
+                var prip = new XElement("P", Convert.ToBase64String(RequireRsaParameter(rsap.P, "P")));
                 //Q
-                var priq = new XElement("Q", Convert.ToBase64String(rsap.Q));
+                var priq = new XElement("Q", Convert.ToBase64String(RequireRsaParameter(rsap.Q, "Q")));
                 //DP
-                var pridp = new XElement("DP", Convert.ToBase64String(rsap.DP));
+                var pridp = new XElement("DP", Convert.ToBase64String(RequireRsaParameter(rsap.DP, "DP")));
                 //DQ
-                var pridq = new XElement("DQ", Convert.ToBase64String(rsap.DQ));
+                var pridq = new XElement("DQ", Convert.ToBase64String(RequireRsaParameter(rsap.DQ, "DQ")));
                 //InverseQ
-                var priinverseQ = new XElement("InverseQ", Convert.ToBase64String(rsap.InverseQ));
+                var priinverseQ = new XElement("InverseQ", Convert.ToBase64String(RequireRsaParameter(rsap.InverseQ, "InverseQ")));
                 //D
-                var prid = new XElement("D", Convert.ToBase64String(rsap.D));
+                var prid = new XElement("D", Convert.ToBase64String(RequireRsaParameter(rsap.D, "D")));
 
                 privatElement.Add(primodulus);
                 privatElement.Add(priexponent);
@@ -309,9 +317,9 @@ namespace Aspros.Base.Framework.Infrastructure
 
                 var publicElement = new XElement("RSAKeyValue");
                 //Modulus
-                var pubmodulus = new XElement("Modulus", Convert.ToBase64String(rsap.Modulus));
+                var pubmodulus = new XElement("Modulus", Convert.ToBase64String(RequireRsaParameter(rsap.Modulus, "Modulus")));
                 //Exponent
-                var pubexponent = new XElement("Exponent", Convert.ToBase64String(rsap.Exponent));
+                var pubexponent = new XElement("Exponent", Convert.ToBase64String(RequireRsaParameter(rsap.Exponent, "Exponent")));
 
                 publicElement.Add(pubmodulus);
                 publicElement.Add(pubexponent);
@@ -418,7 +426,7 @@ namespace Aspros.Base.Framework.Infrastructure
             //Exponent
             var exponent = root.Element("Exponent");
 
-            var rsaKeyParameters = new RsaKeyParameters(false, new BigInteger(1, Convert.FromBase64String(modulus?.Value)), new BigInteger(1, Convert.FromBase64String(exponent?.Value)));
+            var rsaKeyParameters = new RsaKeyParameters(false, new BigInteger(1, ReadRequiredBase64(root, "Modulus")), new BigInteger(1, ReadRequiredBase64(root, "Exponent")));
 
             var sw = new StringWriter();
             var pWrt = new PemWriter(sw);
@@ -452,14 +460,14 @@ namespace Aspros.Base.Framework.Infrastructure
             var d = root.Element("D");
 
             var rsaPrivateCrtKeyParameters = new RsaPrivateCrtKeyParameters(
-                new BigInteger(1, Convert.FromBase64String(modulus?.Value)),
-                new BigInteger(1, Convert.FromBase64String(exponent?.Value)),
-                new BigInteger(1, Convert.FromBase64String(d?.Value)),
-                new BigInteger(1, Convert.FromBase64String(p?.Value)),
-                new BigInteger(1, Convert.FromBase64String(q?.Value)),
-                new BigInteger(1, Convert.FromBase64String(dp?.Value)),
-                new BigInteger(1, Convert.FromBase64String(dq?.Value)),
-                new BigInteger(1, Convert.FromBase64String(inverseQ?.Value)));
+                new BigInteger(1, ReadRequiredBase64(root, "Modulus")),
+                new BigInteger(1, ReadRequiredBase64(root, "Exponent")),
+                new BigInteger(1, ReadRequiredBase64(root, "D")),
+                new BigInteger(1, ReadRequiredBase64(root, "P")),
+                new BigInteger(1, ReadRequiredBase64(root, "Q")),
+                new BigInteger(1, ReadRequiredBase64(root, "DP")),
+                new BigInteger(1, ReadRequiredBase64(root, "DQ")),
+                new BigInteger(1, ReadRequiredBase64(root, "InverseQ")));
 
             var sw = new StringWriter();
             var pWrt = new PemWriter(sw);
@@ -691,14 +699,14 @@ namespace Aspros.Base.Framework.Infrastructure
             var d = root.Element("D");
 
             var rsaPrivateCrtKeyParameters = new RsaPrivateCrtKeyParameters(
-                new BigInteger(1, Convert.FromBase64String(modulus?.Value)),
-                new BigInteger(1, Convert.FromBase64String(exponent?.Value)),
-                new BigInteger(1, Convert.FromBase64String(d?.Value)),
-                new BigInteger(1, Convert.FromBase64String(p?.Value)),
-                new BigInteger(1, Convert.FromBase64String(q?.Value)),
-                new BigInteger(1, Convert.FromBase64String(dp?.Value)),
-                new BigInteger(1, Convert.FromBase64String(dq?.Value)),
-                new BigInteger(1, Convert.FromBase64String(inverseQ?.Value)));
+                new BigInteger(1, ReadRequiredBase64(root, "Modulus")),
+                new BigInteger(1, ReadRequiredBase64(root, "Exponent")),
+                new BigInteger(1, ReadRequiredBase64(root, "D")),
+                new BigInteger(1, ReadRequiredBase64(root, "P")),
+                new BigInteger(1, ReadRequiredBase64(root, "Q")),
+                new BigInteger(1, ReadRequiredBase64(root, "DP")),
+                new BigInteger(1, ReadRequiredBase64(root, "DQ")),
+                new BigInteger(1, ReadRequiredBase64(root, "InverseQ")));
 
             var swpri = new StringWriter();
             var pWrtpri = new PemWriter(swpri);
@@ -748,5 +756,34 @@ namespace Aspros.Base.Framework.Infrastructure
             var result = sw.ToString();
             return result;
         }
+        private static byte[] RequireRsaParameter(byte[]? value, string parameterName)
+        {
+            return value is { Length: > 0 }
+                ? value
+                : throw new CryptographicException($"RSA key is missing the required {parameterName} parameter.");
+        }
+
+        private static byte[] ReadRequiredBase64(XmlElement root, string elementName)
+        {
+            var nodes = root.GetElementsByTagName(elementName);
+            if (nodes.Count == 0 || string.IsNullOrWhiteSpace(nodes[0]?.InnerText))
+            {
+                throw new FormatException($"RSA XML key is missing the required {elementName} element.");
+            }
+
+            return Convert.FromBase64String(nodes[0]!.InnerText);
+        }
+
+        private static byte[] ReadRequiredBase64(XElement root, string elementName)
+        {
+            var value = root.Element(elementName)?.Value;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new FormatException($"RSA XML key is missing the required {elementName} element.");
+            }
+
+            return Convert.FromBase64String(value);
+        }
+
     }
 }
