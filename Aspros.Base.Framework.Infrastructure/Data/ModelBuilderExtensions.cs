@@ -18,6 +18,8 @@ namespace Aspros.Base.Framework.Infrastructure;
 /// </summary>
 public static class ModelBuilderExtensions
 {
+    // Reserved for filters registered through AddQueryFilter<T>.
+    private const string FrameworkQueryFilterKey = "__AsprosFramework_AddQueryFilter";
     /// <summary>
     /// Finds non-abstract mapping implementations in the specified assembly.
 /// 查找指定程序集中的非抽象实体映射实现。
@@ -99,25 +101,54 @@ public static class ModelBuilderExtensions
                 parameter,
                 expression.Body);
 
-            // EF Core 10 supports multiple named filters. Preserve those filters
-            // as separate entries so callers can still disable them selectively.
-            // The framework helper itself remains an anonymous filter, matching
-            // the previous AddQueryFilter<T> contract.
-            var anonymousFilters = entityType.GetDeclaredQueryFilters()
+            var declaredFilters = entityType.GetDeclaredQueryFilters();
+            var anonymousFilters = declaredFilters
                 .Where(filter => filter.IsAnonymous)
-                .Select(filter => filter.Expression);
+                .Select(filter => filter.Expression)
+                .OfType<LambdaExpression>()
+                .ToArray();
 
-            foreach (var currentFilter in anonymousFilters)
+            if (anonymousFilters.Length > 0)
+            {
+                // An anonymous filter cannot coexist with named filters in EF Core 10.
+                // Preserve the legacy anonymous-filter composition path when one exists.
+                foreach (var currentFilter in anonymousFilters)
+                {
+                    var currentBody = ReplacingExpressionVisitor.Replace(
+                        currentFilter.Parameters.Single(),
+                        parameter,
+                        currentFilter.Body);
+
+                    newFilter = Expression.AndAlso(currentBody, newFilter);
+                }
+
+                entityType.SetQueryFilter(
+                    Expression.Lambda(newFilter, parameter));
+                continue;
+            }
+
+            // Use one reserved named filter for framework-added predicates. This lets
+            // the helper coexist with application-owned named filters while repeated
+            // calls still combine with AND semantics.
+            var existingFrameworkFilter = declaredFilters.FirstOrDefault(filter =>
+                !filter.IsAnonymous &&
+                string.Equals(
+                    filter.Key,
+                    FrameworkQueryFilterKey,
+                    StringComparison.Ordinal));
+
+            if (existingFrameworkFilter?.Expression is { } currentFrameworkFilter)
             {
                 var currentBody = ReplacingExpressionVisitor.Replace(
-                    currentFilter.Parameters.Single(),
+                    currentFrameworkFilter.Parameters.Single(),
                     parameter,
-                    currentFilter.Body);
+                    currentFrameworkFilter.Body);
 
                 newFilter = Expression.AndAlso(currentBody, newFilter);
             }
 
             entityType.SetQueryFilter(
+                FrameworkQueryFilterKey,
                 Expression.Lambda(newFilter, parameter));
         }
     }
