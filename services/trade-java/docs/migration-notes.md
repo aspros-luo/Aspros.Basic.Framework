@@ -2,15 +2,15 @@
 
 ## Source history and authoritative baseline
 
-The legacy repository has three meaningful refs:
+The legacy repository has three relevant refs:
 
 - `develop` (2019-03-13): early business baseline, commit `9ed3b684353a05ad6171c90692ec6077012237ea`.
-- `develop-aspros` (2019-06-05): **latest known business branch**, 76 commits ahead of `develop`; use this as the primary migration source.
-- `master` (2019-06-24): commit `807d28db305197d768b0027488c00f2091c82328`; it is not the complete business baseline. Its ancestry diverges before the later feature work.
+- `develop-aspros` (2019-06-05): feature-development lineage, 76 commits ahead of `develop`.
+- `master` (2019-06-24): **authoritative migration baseline**, 82 commits ahead of `develop` and 6 commits ahead of `develop-aspros` with no commits behind. The six later commits mainly update bootstrap/integration/deployment configuration; the substantial business additions were already present on `develop-aspros`.
 
-The 76-commit delta adds purchase workflows, promotion/coupon flows, purchase carts, trade contacts, and significant changes to trade creation, refund, cart, controllers, and service contracts. These are in scope for parity review and must not be lost by migrating only `develop`.
+Therefore, migrate the business behavior from `master`, using `develop-aspros` history to understand why the features and changes were introduced. Do not treat the old `master` as an early or incomplete branch.
 
-## Business capabilities found in develop-aspros
+## Business capabilities found in the master baseline
 
 - Buyer trade creation/build/split, parent Trade and child Order.
 - Cart add/update SKU/update quantity/remove/list/count.
@@ -21,6 +21,7 @@ The 76-commit delta adds purchase workflows, promotion/coupon flows, purchase ca
 - Purchase SKU submission, purchase cart, purchase aggregation and purchase-order lines.
 - Statistics and event handlers for trade completion and purchase-cart creation.
 - Logistics, catalog/commodity, identity/user, shop and promotion integrations.
+- Bootstrap, Hangfire worker and deployment configuration.
 
 ## Migration rules
 
