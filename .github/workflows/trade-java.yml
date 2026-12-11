@@ -1,0 +1,25 @@
+name: Trade Java
+
+on:
+  push:
+    paths:
+      - 'services/trade-java/**'
+      - '.github/workflows/trade-java.yml'
+  pull_request:
+    paths:
+      - 'services/trade-java/**'
+      - '.github/workflows/trade-java.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Verify Trade Java modules
+        working-directory: services/trade-java
+        run: mvn --batch-mode --no-transfer-progress verify
