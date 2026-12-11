@@ -7,6 +7,7 @@ import com.aspros.trade.domain.model.Trade;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.http.HttpStatus;
@@ -51,7 +52,7 @@ public class TradeController {
             @NotBlank String externalTradeId,
             @NotBlank String currency,
             @NotEmpty List<@Valid LineRequest> lines,
-            @Valid AddressRequest shippingAddress,
+            @NotNull @Valid AddressRequest shippingAddress,
             String buyerMemo) {}
 
     public record LineRequest(@Positive long skuId, @Positive int quantity) {}
