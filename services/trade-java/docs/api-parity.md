@@ -1,6 +1,6 @@
 # Legacy API Parity Inventory
 
-Primary source: `aqhg.ib.trade/develop-aspros` (76 commits ahead of `develop`).
+Primary source: `aqhg.ib.trade/master` (2019-06-24). Its business feature lineage includes 76 commits on `develop-aspros`; `master` is six commits ahead of that branch and includes later bootstrap/deployment changes.
 
 This inventory is a migration checklist, not a statement that the Java API is already implemented.
 
@@ -18,6 +18,7 @@ This inventory is a migration checklist, not a statement that the Java API is al
 | Purchase SKU/cart/list | Separate Purchase aggregate and use cases | Initial domain models only |
 | Trade/refund/purchase statistics | Query services | Pending |
 | Trade completion and purchase-cart events | Integration events + outbox consumers | Pending |
+| Bootstrap/worker/deployment | Spring Boot API and worker modules | API skeleton only; worker/deployment pending |
 | Health endpoints | API | Live/readiness endpoints drafted |
 
 ## Route families to preserve or intentionally version
