@@ -9,15 +9,11 @@ import com.aspros.trade.domain.port.TradeRepository;
 import com.aspros.trade.domain.port.TradeUnitOfWork;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Coordinates one local use case. Remote catalog data is obtained before the
- * transaction; aggregate persistence is kept inside the local transaction.
- */
+/** Coordinates a use case; remote reads happen before the local database transaction. */
 public final class TradeApplicationService {
     private static final BigDecimal BONDED_ORDER_LIMIT = new BigDecimal("2000.00");
 
@@ -38,8 +34,7 @@ public final class TradeApplicationService {
         long buyerId = actor.requireUserId();
         String nickname = actor.requireNickname();
 
-        // Idempotency check is backed by a unique database constraint in Infrastructure;
-        // this pre-check only provides a friendly fast path.
+        // Friendly pre-check only; a unique DB key is the final concurrent idempotency guard.
         var existing = trades.findByBuyerAndExternalTradeId(buyerId, command.externalTradeId());
         if (existing.isPresent()) return existing.get();
 
@@ -48,21 +43,28 @@ public final class TradeApplicationService {
         Map<Long, CatalogPort.SkuSnapshot> bySku = snapshots.stream()
                 .collect(Collectors.toMap(CatalogPort.SkuSnapshot::skuId, Function.identity()));
 
+        if (bySku.size() != requestedIds.size()) {
+            throw new IllegalArgumentException("One or more SKUs are unavailable");
+        }
+
         var orders = command.lines().stream().map(line -> {
             var sku = bySku.get(line.skuId());
-            if (sku == null || sku.itemId() != line.itemId()) {
-                throw new IllegalArgumentException("SKU is unavailable: " + line.skuId());
-            }
+            if (sku == null) throw new IllegalArgumentException("SKU is unavailable: " + line.skuId());
             if (sku.availableQuantity() < line.quantity()) {
                 throw new IllegalArgumentException("Insufficient stock for SKU: " + line.skuId());
             }
-            if (!sku.price().equals(line.unitPrice())) {
-                throw new IllegalArgumentException("Price changed for SKU: " + line.skuId());
+            if (!command.currency().equalsIgnoreCase(sku.currency())) {
+                throw new IllegalArgumentException("Mixed currency is not supported in one trade");
             }
             return new Order(sku.itemId(), sku.skuId(), sku.sellerId(), sku.title(), sku.pictureUrl(),
                     sku.price(), line.quantity(), sku.taxFree() ? 0 : sku.taxRateBasisPoints(),
                     sku.shippingFee());
         }).toList();
+
+        long sellerId = orders.getFirst().sellerId();
+        if (orders.stream().anyMatch(order -> order.sellerId() != sellerId)) {
+            throw new IllegalArgumentException("A trade must contain items from one seller; split by seller first");
+        }
 
         if (snapshots.stream().anyMatch(CatalogPort.SkuSnapshot::bonded)) {
             if (command.shippingAddress() == null || command.shippingAddress().identityId() == null
@@ -79,10 +81,7 @@ public final class TradeApplicationService {
 
         Trade aggregate = Trade.create(buyerId, nickname, command.externalTradeId(),
                 command.currency(), orders, command.shippingAddress(), command.buyerMemo());
-        return unitOfWork.inTransaction(() -> {
-            // A unique key on (buyer_id, external_trade_id) is required to prevent races.
-            return trades.save(aggregate);
-        });
+        return unitOfWork.inTransaction(() -> trades.save(aggregate));
     }
 
     public Trade cancel(long tradeId) {
