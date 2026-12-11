@@ -1,23 +1,26 @@
 # Legacy Trade Migration Notes
 
-## Source baseline
+## Source history and authoritative baseline
 
-The legacy repository has three meaningful refs that must not be conflated:
+The legacy repository has three meaningful refs:
 
-- `develop` (2019-03-13): business implementation baseline, commit `9ed3b684353a05ad6171c90692ec6077012237ea`.
-- `develop-aspros` (2019-06-05): later branch; its delta from `develop` must be reviewed before claiming full coverage.
-- `master` (2019-06-24): points at `807d28db305197d768b0027488c00f2091c82328`; it is not assumed to contain the complete latest business implementation.
+- `develop` (2019-03-13): early business baseline, commit `9ed3b684353a05ad6171c90692ec6077012237ea`.
+- `develop-aspros` (2019-06-05): **latest known business branch**, 76 commits ahead of `develop`; use this as the primary migration source.
+- `master` (2019-06-24): commit `807d28db305197d768b0027488c00f2091c82328`; it is not the complete business baseline. Its ancestry diverges before the later feature work.
 
-## Legacy business areas found
+The 76-commit delta adds purchase workflows, promotion/coupon flows, purchase carts, trade contacts, and significant changes to trade creation, refund, cart, controllers, and service contracts. These are in scope for parity review and must not be lost by migrating only `develop`.
 
-- Trade parent aggregate and Order child entity.
-- Cart and cart item operations.
-- Refund and refund messages.
-- Trade/order amount calculations and shipping address snapshots.
-- Build/split trade, buyer and seller views, shop statistics and trade statistics.
-- Domain services for trade creation, refund application/completion and trade operations.
-- Event handlers for trade completion and refund state changes.
-- HTTP endpoints for buyer, seller/manager, cart, refund and statistics operations.
+## Business capabilities found in develop-aspros
+
+- Buyer trade creation/build/split, parent Trade and child Order.
+- Cart add/update SKU/update quantity/remove/list/count.
+- Trade lifecycle: cancel, delete/soft-delete, pay success, delivery confirmation, receipt confirmation, amount adjustment, address/contact updates and remarks.
+- Buyer, seller and manager trade lists/details; order details; payment summaries; same-address grouping; internal trade validation/query endpoints.
+- Refund application, seller agreement/refusal, return shipment, completion/cancellation and refund statistics.
+- Promotion/coupon attachment, confirmation and unlock workflows.
+- Purchase SKU submission, purchase cart, purchase aggregation and purchase-order lines.
+- Statistics and event handlers for trade completion and purchase-cart creation.
+- Logistics, catalog/commodity, identity/user, shop and promotion integrations.
 
 ## Migration rules
 
@@ -29,14 +32,17 @@ The legacy repository has three meaningful refs that must not be conflated:
 6. Do not claim distributed atomicity across Trade and external services. Use reservation/confirmation/cancellation workflows and an outbox where required.
 7. Persist aggregate changes in one local transaction. Publish integration events after commit.
 8. Legacy ID generation based on timestamp/random/string concatenation is not retained. Database-generated identifiers are preferred unless an external contract proves otherwise.
+9. Keep purchase procurement flows distinct from buyer retail Trade until the legacy business rules establish a shared aggregate boundary.
+10. Treat old routes and payloads as compatibility requirements to catalogue, not as a mandate to preserve their unusual names in the Java internal model.
 
 ## Known legacy risks observed during source review
 
 - Aggregate code directly references IoC/service locator and RabbitMQ client types.
-- Trade creation checks existing external trade IDs but the visible flow needs a database uniqueness constraint to close concurrent duplicate races.
+- Trade creation checks existing external trade IDs but needs a database uniqueness constraint to close concurrent duplicate races.
 - The legacy order ID constructor uses timestamp + random + SKU + buyer concatenation, which is not a safe uniqueness strategy.
-- Trade constructor contains a suspicious postage accumulation expression (`PostFee += PostFee`); this must be checked against the intended shipping fee rule, not reproduced.
+- The latest Trade constructor contains a suspicious postage accumulation expression (`PostFee += PostFee`); do not reproduce it without a regression fixture proving intended behavior.
 - Trade creation includes catalog lookup and bonded-trade identity/amount constraints; these must become explicit application/domain policies with tests.
+- Promotion confirmation/unlock and purchase cart creation are cross-service workflows, not aggregate responsibilities.
 - Legacy persistence disables EF automatic transactions; transaction boundaries need to be intentionally redefined in the Java implementation.
 
-This document is an initial evidence log, not a claim that every legacy branch and endpoint has been ported.
+This is an initial evidence log. It does not claim that every legacy endpoint or rule has been ported.
