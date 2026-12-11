@@ -8,6 +8,7 @@ import java.util.Objects;
 
 /** Trade is the aggregate root; its Orders are changed only through this object. */
 public final class Trade {
+    private Long id;
     private final long buyerId;
     private final long sellerId;
     private final String buyerNickname;
@@ -55,6 +56,27 @@ public final class Trade {
         return new Trade(buyerId, buyerNickname, externalTradeId, currency, orders, shippingAddress, buyerMemo);
     }
 
+    /** Rehydrates a persisted aggregate; only Infrastructure should call this factory. */
+    public static Trade restore(long id, long buyerId, String buyerNickname, String externalTradeId,
+                                String currency, List<Order> orders, ShippingAddress address,
+                                String buyerMemo, String sellerMemo, TradeStatus status,
+                                Instant createdAt, Instant paidAt, Instant completedAt) {
+        Trade trade = new Trade(buyerId, buyerNickname, externalTradeId, currency, orders, address, buyerMemo);
+        if (id <= 0) throw new IllegalArgumentException("Trade ID must be positive");
+        trade.id = id;
+        trade.sellerMemo = sellerMemo;
+        trade.status = Objects.requireNonNull(status);
+        trade.paidAt = paidAt;
+        trade.completedAt = completedAt;
+        return trade;
+    }
+
+    public void assignId(long id) {
+        if (id <= 0) throw new IllegalArgumentException("Trade ID must be positive");
+        if (this.id != null && this.id != id) throw new IllegalStateException("Trade ID is immutable once assigned");
+        this.id = id;
+    }
+
     public void markPaid(Instant paidAt) {
         requireStatus(TradeStatus.WAIT_BUYER_PAY);
         this.paidAt = Objects.requireNonNull(paidAt, "paidAt");
@@ -87,6 +109,7 @@ public final class Trade {
         return orders.stream().map(selector).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
     }
 
+    public Long id() { return id; }
     public long buyerId() { return buyerId; }
     public long sellerId() { return sellerId; }
     public String buyerNickname() { return buyerNickname; }
