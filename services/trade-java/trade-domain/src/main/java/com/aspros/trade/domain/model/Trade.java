@@ -16,7 +16,7 @@ public final class Trade {
     private final String currency;
     private final List<Order> orders;
     private final ShippingAddress shippingAddress;
-    private final Instant createdAt;
+    private Instant createdAt;
     private TradeStatus status;
     private BigDecimal totalFee;
     private BigDecimal taxFee;
@@ -66,6 +66,7 @@ public final class Trade {
         trade.id = id;
         trade.sellerMemo = sellerMemo;
         trade.status = Objects.requireNonNull(status);
+        trade.createdAt = Objects.requireNonNull(createdAt);
         trade.paidAt = paidAt;
         trade.completedAt = completedAt;
         return trade;
