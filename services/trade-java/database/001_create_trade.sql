@@ -13,7 +13,6 @@ CREATE TABLE trade (
     buyer_memo VARCHAR(1000) NULL,
     seller_memo VARCHAR(1000) NULL,
     shipping_address_json JSON NOT NULL,
-    orders_json JSON NOT NULL,
     created_at TIMESTAMP(6) NOT NULL,
     paid_at TIMESTAMP(6) NULL,
     completed_at TIMESTAMP(6) NULL,
@@ -21,4 +20,22 @@ CREATE TABLE trade (
     UNIQUE KEY uk_trade_buyer_external (buyer_id, external_trade_id),
     KEY ix_trade_buyer_status_created (buyer_id, status, created_at),
     KEY ix_trade_seller_status_created (seller_id, status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE trade_order (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    trade_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
+    sku_id BIGINT NOT NULL,
+    seller_id BIGINT NOT NULL,
+    title VARCHAR(512) NOT NULL,
+    picture_url VARCHAR(2048) NULL,
+    unit_price DECIMAL(18,2) NOT NULL,
+    quantity INT NOT NULL,
+    tax_rate_basis_points INT NOT NULL,
+    shipping_fee DECIMAL(18,2) NOT NULL,
+    PRIMARY KEY (id),
+    KEY ix_trade_order_trade (trade_id, id),
+    KEY ix_trade_order_sku (sku_id),
+    CONSTRAINT fk_trade_order_trade FOREIGN KEY (trade_id) REFERENCES trade(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
