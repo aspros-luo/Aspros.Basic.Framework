@@ -6,7 +6,6 @@ import com.aspros.trade.domain.model.Trade;
 import com.aspros.trade.domain.model.TradeStatus;
 import com.aspros.trade.domain.port.TradeRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -22,7 +21,6 @@ import java.util.Optional;
 
 @Repository
 public class JdbcTradeRepository implements TradeRepository {
-    private static final TypeReference<List<Order>> ORDER_LIST = new TypeReference<>() {};
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
 
@@ -45,7 +43,6 @@ public class JdbcTradeRepository implements TradeRepository {
     @Override
     public Trade save(Trade trade) {
         String addressJson = writeJson(trade.shippingAddress());
-        String ordersJson = writeJson(trade.orders());
         if (trade.id() == null) {
             KeyHolder key = new GeneratedKeyHolder();
             jdbc.update(connection -> {
@@ -53,10 +50,10 @@ public class JdbcTradeRepository implements TradeRepository {
                     insert into trade
                     (buyer_id, seller_id, buyer_nickname, external_trade_id, currency, status,
                      total_fee, tax_fee, shipping_fee, payment, buyer_memo, seller_memo,
-                     shipping_address_json, orders_json, created_at, paid_at, completed_at)
-                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     shipping_address_json, created_at, paid_at, completed_at)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, Statement.RETURN_GENERATED_KEYS);
-                bind(ps, trade, addressJson, ordersJson);
+                bindNew(ps, trade, addressJson);
                 return ps;
             }, key);
             Number generated = key.getKey();
@@ -65,16 +62,18 @@ public class JdbcTradeRepository implements TradeRepository {
         } else {
             jdbc.update("""
                 update trade set status = ?, total_fee = ?, tax_fee = ?, shipping_fee = ?, payment = ?,
-                    seller_memo = ?, orders_json = ?, paid_at = ?, completed_at = ?
+                    seller_memo = ?, paid_at = ?, completed_at = ?
                 where id = ?
                 """, trade.status().name(), trade.totalFee(), trade.taxFee(), trade.shippingFee(),
-                    trade.payment(), trade.sellerMemo(), ordersJson, timestamp(trade.paidAt()),
+                    trade.payment(), trade.sellerMemo(), timestamp(trade.paidAt()),
                     timestamp(trade.completedAt()), trade.id());
+            jdbc.update("delete from trade_order where trade_id = ?", trade.id());
         }
+        insertOrders(trade);
         return trade;
     }
 
-    private void bind(PreparedStatement ps, Trade trade, String addressJson, String ordersJson) throws java.sql.SQLException {
+    private void bindNew(PreparedStatement ps, Trade trade, String addressJson) throws java.sql.SQLException {
         ps.setLong(1, trade.buyerId());
         ps.setLong(2, trade.sellerId());
         ps.setString(3, trade.buyerNickname());
@@ -88,29 +87,50 @@ public class JdbcTradeRepository implements TradeRepository {
         ps.setString(11, trade.buyerMemo());
         ps.setString(12, trade.sellerMemo());
         ps.setString(13, addressJson);
-        ps.setString(14, ordersJson);
-        ps.setTimestamp(15, Timestamp.from(trade.createdAt()));
-        ps.setTimestamp(16, timestamp(trade.paidAt()));
-        ps.setTimestamp(17, timestamp(trade.completedAt()));
+        ps.setTimestamp(14, Timestamp.from(trade.createdAt()));
+        ps.setTimestamp(15, timestamp(trade.paidAt()));
+        ps.setTimestamp(16, timestamp(trade.completedAt()));
+    }
+
+    private void insertOrders(Trade trade) {
+        for (Order order : trade.orders()) {
+            jdbc.update("""
+                insert into trade_order
+                (trade_id, item_id, sku_id, seller_id, title, picture_url, unit_price,
+                 quantity, tax_rate_basis_points, shipping_fee)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, trade.id(), order.itemId(), order.skuId(), order.sellerId(),
+                    order.title(), order.pictureUrl(), order.unitPrice(), order.quantity(),
+                    order.taxRateBasisPoints(), order.shippingFee());
+        }
     }
 
     private Trade mapOne(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
         try {
+            long id = rs.getLong("id");
             ShippingAddress address = json.readValue(rs.getString("shipping_address_json"), ShippingAddress.class);
-            List<Order> orders = json.readValue(rs.getString("orders_json"), ORDER_LIST);
-            return Trade.restore(rs.getLong("id"), rs.getLong("buyer_id"), rs.getString("buyer_nickname"),
+            List<Order> orders = jdbc.query("""
+                select item_id, sku_id, seller_id, title, picture_url, unit_price,
+                       quantity, tax_rate_basis_points, shipping_fee
+                from trade_order where trade_id = ? order by id
+                """, (orderRs, orderRow) -> new Order(
+                    orderRs.getLong("item_id"), orderRs.getLong("sku_id"), orderRs.getLong("seller_id"),
+                    orderRs.getString("title"), orderRs.getString("picture_url"),
+                    orderRs.getBigDecimal("unit_price"), orderRs.getInt("quantity"),
+                    orderRs.getInt("tax_rate_basis_points"), orderRs.getBigDecimal("shipping_fee")), id);
+            return Trade.restore(id, rs.getLong("buyer_id"), rs.getString("buyer_nickname"),
                     rs.getString("external_trade_id"), rs.getString("currency"), orders, address,
                     rs.getString("buyer_memo"), rs.getString("seller_memo"),
                     TradeStatus.valueOf(rs.getString("status")), instant(rs.getTimestamp("created_at")),
                     instant(rs.getTimestamp("paid_at")), instant(rs.getTimestamp("completed_at")));
         } catch (JsonProcessingException exception) {
-            throw new java.sql.SQLException("Unable to deserialize persisted trade snapshot", exception);
+            throw new java.sql.SQLException("Unable to deserialize persisted shipping address", exception);
         }
     }
 
     private String writeJson(Object value) {
         try { return json.writeValueAsString(value); }
-        catch (JsonProcessingException exception) { throw new IllegalStateException("Unable to serialize trade snapshot", exception); }
+        catch (JsonProcessingException exception) { throw new IllegalStateException("Unable to serialize shipping address", exception); }
     }
 
     private static Timestamp timestamp(Instant value) { return value == null ? null : Timestamp.from(value); }
