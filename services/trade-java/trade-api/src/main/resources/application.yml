@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: trade
+  datasource:
+    url: ${TRADE_DB_URL:jdbc:mysql://localhost:3306/aspros_trade?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC}
+    username: ${TRADE_DB_USERNAME:root}
+    password: ${TRADE_DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+server:
+  port: ${SERVER_PORT:7243}
