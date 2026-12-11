@@ -61,6 +61,7 @@ public class JdbcTradeRepository implements TradeRepository {
             Number generated = key.getKey();
             if (generated == null) throw new IllegalStateException("MySQL did not return a generated trade ID");
             trade.assignId(generated.longValue());
+            insertOrders(trade);
         } else {
             jdbc.update("""
                 update trade set status = ?, total_fee = ?, tax_fee = ?, shipping_fee = ?, payment = ?,
@@ -69,9 +70,7 @@ public class JdbcTradeRepository implements TradeRepository {
                 """, trade.status().name(), trade.totalFee(), trade.taxFee(), trade.shippingFee(),
                     trade.payment(), trade.sellerMemo(), timestamp(trade.paidAt()),
                     timestamp(trade.completedAt()), trade.id());
-            jdbc.update("delete from trade_order where trade_id = ?", trade.id());
         }
-        insertOrders(trade);
         return trade;
     }
 
